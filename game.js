@@ -8,6 +8,7 @@ const modal = $("winModal");
 const W = 1100, H = 650, G = 780;
 let levelIndex = 0, world, state = "playing", drag = null;
 let moveCount = 0, elapsed = 0, lastTime = performance.now(), winShown = false, particles = [];
+let currentScore=0;
 const machinery = {
   flywheel:{x:705,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5},
   screw:{x:650,y:505,r:70,angle:0,speed:0,targetSpeed:0,length:260,waterLevel:.18},
@@ -67,7 +68,7 @@ function makeWorld(l) {
 
 function loadLevel(index) {
   levelIndex=index; world=makeWorld(levels[index]);
-  state="playing"; drag=null; moveCount=0; elapsed=0; winShown=false; particles=[];
+  state="playing"; drag=null; moveCount=0; elapsed=0; winShown=false; particles=[];currentScore=0;
   pipeParticles=[];channelParticles=[];screwDrops=[];
   waterCollisions.count=0;waterCollisions.flash=0;
   world.beginnerReady=false;
@@ -503,6 +504,12 @@ function update(dt){
     if(world.dynamos[0])world.dynamos[0].active=true;
     burst(world.dynamos[0].x,world.dynamos[0].y,"#65b8d5",18);
     showBanner("CISTERN FULL · DYNAMO READY");
+    setTimeout(showWin,700);
+  }
+  if(levelIndex!==0&&screw.waterLevel>=.55&&!winShown){
+    winShown=true;
+    world.goal.active=true;
+    setTimeout(showWin,700);
   }
   if(screw.speed>.35){
     screwDrops.push({
@@ -554,8 +561,14 @@ function update(dt){
 function showWin(){
   if(state==="won")return;state="won";
   const stars=moveCount<=levels[levelIndex].moveLimit?3:moveCount<=levels[levelIndex].moveLimit+2?2:1;
+  const cisternPercent=Math.round(machinery.screw.waterLevel*100);
+  currentScore=Math.max(100,1000-(moveCount*75)-Math.round(elapsed*8)+(stars*150));
   $("winTitle").textContent=levelIndex===2?"The ascent is complete":"The core is secured";
   $("winDetail").textContent=moveCount+" moves · "+Math.round(elapsed)+" seconds";
+  $("winScore").textContent=currentScore.toLocaleString();
+  $("winCistern").textContent=cisternPercent+"%";
+  $("winTime").textContent=Math.round(elapsed)+"s";
+  $("nextButton").textContent=levelIndex===levels.length-1?"RETURN TO CHAMBER 01 →":"NEXT CHAMBER →";
   document.querySelectorAll("#stars span").forEach((s,i)=>s.classList.toggle("off",i>=stars));
   modal.classList.add("open");
 }

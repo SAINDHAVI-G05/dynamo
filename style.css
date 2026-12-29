@@ -160,6 +160,17 @@ canvas { width:100%;height:100%;display:block;cursor:grab;touch-action:none; } c
 .modal-card h2 { font-family:Georgia,serif;font-size:28px;margin:10px 0 12px; }
 .stars { color:var(--bronze);font-size:30px;letter-spacing:8px;margin:18px 0; }
 .stars span.off { color:#cbc4b2; }
+.score-panel {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  margin:18px 0 12px;
+  border-top:1px solid #d1cbba;
+  border-bottom:1px solid #d1cbba;
+}
+.score-panel div { padding:12px 6px; border-right:1px solid #d1cbba; }
+.score-panel div:last-child { border-right:0; }
+.score-panel span { display:block; margin-bottom:5px; color:#777162; font-size:8px; letter-spacing:1.2px; }
+.score-panel strong { font-family:Georgia,serif; font-size:18px; color:#8a5635; }
 .modal-card p:not(.eyebrow) { color:#686b61;font-size:13px; }
 @media (max-height:760px) { .game-shell { height:calc(100vh - 20px);min-height:620px; } body { min-height:640px; } }
 
