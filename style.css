@@ -1,7 +1,7 @@
 :root { --ink:#19202b; --paper:#ede7d8; --cream:#f7f2e7; --line:#b9b2a0; --bronze:#b46f3b; --blue:#3d91b8; --red:#a94a3d; }
 * { box-sizing:border-box; }
 body {
-  margin:0; min-width:980px; min-height:100vh; color:var(--ink); overflow:hidden;
+  margin:0; min-width:320px; min-height:100vh; color:var(--ink); overflow:hidden;
   background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.75),transparent 38%),linear-gradient(135deg,#d9d2c1 25%,transparent 25%) -12px 0/24px 24px,#e6dfcf;
   font-family:"Segoe UI",Arial,sans-serif; display:grid; place-items:center;
 }
@@ -44,7 +44,7 @@ body {
 .meter-track { height:7px;margin-top:10px;background:#d4cfbe;overflow:hidden; }
 #chargeFill { height:100%;width:0;background:linear-gradient(90deg,#78afc3,#367f9f);transition:width .25s; }
 .canvas-wrap { position:relative;min-width:0;min-height:0;background:#d9d2bf;overflow:hidden; }
-canvas { width:100%;height:100%;display:block;cursor:grab; } canvas.dragging { cursor:grabbing; }
+canvas { width:100%;height:100%;display:block;cursor:grab;touch-action:none; } canvas.dragging { cursor:grabbing; }
 .status-banner { position:absolute;left:50%;top:18px;transform:translate(-50%, -60px);background:var(--ink);color:#f9f4e7;padding:9px 16px;font-size:11px;letter-spacing:1.4px;transition:transform .3s;pointer-events:none; }
 .status-banner.show { transform:translate(-50%,0); }
 .hint-bar { display:flex;align-items:center;gap:12px;padding:0 22px;border-top:1px solid var(--line);background:rgba(247,242,231,.9);font-size:11px; }
@@ -126,4 +126,123 @@ canvas { width:100%;height:100%;display:block;cursor:grab; } canvas.dragging { c
 
 @media (max-width:1050px),(max-height:720px) {
   .home-screen { grid-template-rows:32% 1fr 48px }.home-brand{padding-bottom:10px}.home-emblem{width:58px;height:58px}.emblem-ring{width:44px;height:44px}.home-brand h1{font-size:42px}.home-content{width:calc(100% - 50px);grid-template-columns:220px 230px 280px;gap:20px}.play-button{width:180px;height:180px}.home-level-card{height:62px}.home-instructions{padding-left:14px}
+}
+
+@media (max-width:1050px) {
+  body { min-width:0; }
+  .game-shell {
+    width:calc(100vw - 24px);
+    height:calc(100dvh - 24px);
+    min-height:0;
+  }
+  .topbar { grid-template-columns:220px 1fr 150px; padding:0 14px; }
+  .brand h1 { font-size:17px; }
+  .brand-mark { width:42px; height:42px; }
+  .level-button { width:112px; }
+  .play-area { grid-template-columns:220px 1fr; }
+  .side-panel { padding:20px 18px; }
+  .side-panel h2 { font-size:20px; }
+  .brief { font-size:12px; }
+  .legend { gap:10px; }
+
+  .home-screen { grid-template-rows:34% 1fr 48px; }
+  .home-content {
+    width:calc(100% - 48px);
+    grid-template-columns:minmax(180px,.8fr) 220px minmax(220px,1fr);
+    gap:20px;
+  }
+  .home-brand h1 { font-size:50px; }
+  .play-button { width:190px; height:190px; }
+  .home-level-card { height:66px; }
+}
+
+@media (max-width:760px) {
+  .game-shell {
+    width:100vw;
+    height:100dvh;
+    border:0;
+  }
+  .topbar {
+    grid-template-columns:52px 1fr 96px;
+    height:64px;
+    padding:0 8px;
+  }
+  .brand { gap:0; }
+  .brand-mark { width:38px; height:38px; }
+  .brand .eyebrow, .brand h1 { display:none; }
+  .level-nav { height:64px; }
+  .level-button { width:33.33%; min-width:62px; }
+  .level-button span { font-size:18px; }
+  .level-button small { font-size:7px; letter-spacing:.8px; }
+  .actions { gap:4px; }
+  .icon-button { width:38px; height:38px; }
+  .reset-button { height:38px; padding:0 8px; font-size:9px; }
+  .reset-button span { margin-right:3px; }
+
+  .play-area {
+    grid-template-columns:1fr;
+    grid-template-rows:104px 1fr;
+  }
+  .side-panel {
+    grid-row:1;
+    border-right:0;
+    border-bottom:1px solid var(--line);
+    padding:10px 12px;
+    display:grid;
+    grid-template-columns:minmax(150px,1.4fr) minmax(190px,1fr);
+    column-gap:12px;
+  }
+  .side-panel h2 { font-size:15px; margin:3px 0; }
+  .brief { display:none; }
+  .objectives { grid-row:1; grid-column:2; margin:0; align-self:start; }
+  .objectives label { display:inline-block; margin:5px 8px 0 0; font-size:9px; }
+  .dynamo-meter { grid-column:2; align-self:end; border-top:0; padding-top:4px; }
+  .meter-track { margin-top:5px; }
+  .canvas-wrap { grid-row:2; }
+  canvas { object-fit:contain; }
+  .hint-bar { padding:0 8px; gap:6px; font-size:9px; }
+  .hint-bar p { white-space:nowrap; }
+  .legend { display:none; }
+
+  .home-screen {
+    grid-template-rows:30% 1fr 44px;
+  }
+  .home-brand { padding-bottom:8px; }
+  .home-emblem { width:48px; height:48px; }
+  .emblem-ring { width:35px; height:35px; border-width:2px; }
+  .emblem-core { width:12px; height:12px; }
+  .home-brand > p { margin:6px 0 3px; font-size:7px; }
+  .home-brand h1 { font-size:34px; letter-spacing:1px; }
+  .home-brand h1 span { letter-spacing:7px; margin-top:5px; }
+  .title-rule { width:280px; margin-top:8px; }
+  .home-content {
+    width:calc(100% - 24px);
+    grid-template-columns:1fr;
+    grid-template-rows:155px 1fr;
+    align-content:start;
+    gap:8px;
+  }
+  .home-instructions { display:none; }
+  .home-center { grid-row:1; }
+  .play-button { width:145px; height:145px; }
+  .play-button span { width:40px; height:40px; }
+  .play-button strong { font-size:21px; }
+  .home-levels { grid-row:2; width:min(420px,100%); justify-self:center; }
+  .home-level-card { height:54px; grid-template-columns:42px 1fr 16px; }
+  .level-heading { margin-bottom:4px; }
+  .settings-button { right:10px; bottom:7px; }
+
+  .modal-card, .settings-card { width:calc(100vw - 32px); max-width:390px; }
+  .settings-card { padding:28px 24px; }
+}
+
+@media (max-width:480px) and (orientation:portrait) {
+  .topbar { grid-template-columns:44px 1fr 86px; }
+  .brand-mark { width:34px; height:34px; }
+  .level-button small { display:none; }
+  .side-panel { grid-template-columns:1fr 1.08fr; }
+  .objectives label:nth-of-type(2), .objectives label:nth-of-type(3) { display:none; }
+  .home-brand h1 { font-size:29px; }
+  .home-level-card strong { font-size:11px; }
+  .home-level-card small { display:none; }
 }
