@@ -280,9 +280,12 @@ function roundedRect(x,y,w,h,r){
   ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
 }
 function drawPlatform(p){
-  ctx.fillStyle="#737763";ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle="#4e554b";ctx.fillRect(p.x,p.y+p.h-5,p.w,5);
-  ctx.strokeStyle="rgba(28,34,32,.35)";
-  for(let x=p.x+12;x<p.x+p.w;x+=24){ctx.beginPath();ctx.moveTo(x,p.y+4);ctx.lineTo(x-8,p.y+p.h-5);ctx.stroke();}
+  ctx.fillStyle="#59625f";ctx.fillRect(p.x,p.y,p.w,p.h);
+  ctx.fillStyle="#3f4947";ctx.fillRect(p.x,p.y+p.h-5,p.w,5);
+  ctx.fillStyle="#c3aa72";ctx.fillRect(p.x,p.y, p.w, 5);
+  ctx.strokeStyle="rgba(23,31,31,.42)";
+  ctx.lineWidth=1;
+  for(let x=p.x+16;x<p.x+p.w;x+=32){ctx.beginPath();ctx.moveTo(x,p.y+7);ctx.lineTo(x,p.y+p.h-7);ctx.stroke();}
 }
 function drawPlate(p){
   const y=p.y-p.press*7;ctx.fillStyle=p.active?"#8e3f34":"#ae5a48";ctx.fillRect(p.x,y,p.w,16);
@@ -309,11 +312,84 @@ function drawGoal(g){
   ctx.fillStyle=g.active?"#9dbb75":"#777b69";ctx.fillRect(g.x,g.y,g.w,g.h);ctx.fillStyle="#42483e";ctx.fillRect(g.x+8,g.y+12,g.w-16,g.h-12);
   ctx.fillStyle=g.active?"#dce7bd":"#aeb09c";ctx.beginPath();ctx.arc(g.x+g.w/2,g.y+12,12,0,Math.PI*2);ctx.fill();
 }
+function drawIndustrialEnvironment(){
+  const time=elapsed;
+
+  ctx.fillStyle="#9caeaa";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#b9c5bd";ctx.fillRect(0,0,W,210);
+
+  ctx.fillStyle="#7f9188";
+  ctx.beginPath();ctx.moveTo(0,210);ctx.lineTo(150,115);ctx.lineTo(310,210);ctx.lineTo(460,105);ctx.lineTo(650,210);ctx.lineTo(830,125);ctx.lineTo(1100,210);ctx.closePath();ctx.fill();
+  ctx.fillStyle="rgba(61,76,71,.38)";
+  ctx.beginPath();ctx.moveTo(0,210);ctx.lineTo(150,115);ctx.lineTo(250,210);ctx.lineTo(460,105);ctx.lineTo(560,210);ctx.closePath();ctx.fill();
+
+  ctx.fillStyle="#44514f";
+  ctx.fillRect(0,0,170,610);
+  ctx.fillStyle="#303b3a";ctx.fillRect(28,55,142,555);
+  ctx.fillStyle="#66746f";
+  for(let y=75;y<560;y+=70){ctx.fillRect(28,y,142,12);ctx.fillStyle="#3a4644";ctx.fillRect(28,y+12,142,28);ctx.fillStyle="#66746f";}
+
+  ctx.fillStyle="#1d777b";
+  ctx.fillRect(0,238,105,372);
+  ctx.fillStyle="#58aeb1";
+  ctx.fillRect(0,238,20,372);
+  ctx.strokeStyle="rgba(220,248,237,.7)";
+  ctx.lineWidth=3;
+  for(let y=252;y<610;y+=34){
+    ctx.beginPath();ctx.moveTo(8,y);ctx.quadraticCurveTo(18,y-8,28,y);ctx.stroke();
+  }
+
+  ctx.fillStyle="#303a39";ctx.fillRect(820,0,18,610);ctx.fillRect(1080,0,20,610);
+  ctx.fillStyle="#69716c";
+  ctx.fillRect(838,72,242,16);ctx.fillRect(838,188,242,16);ctx.fillRect(838,304,242,16);
+
+  ctx.lineCap="round";
+  ctx.strokeStyle="#3c4846";ctx.lineWidth=34;
+  ctx.beginPath();ctx.moveTo(170,218);ctx.lineTo(410,218);ctx.quadraticCurveTo(540,218,540,350);ctx.lineTo(540,610);ctx.stroke();
+  ctx.strokeStyle="#78827d";ctx.lineWidth=24;
+  ctx.beginPath();ctx.moveTo(170,218);ctx.lineTo(410,218);ctx.quadraticCurveTo(540,218,540,350);ctx.lineTo(540,610);ctx.stroke();
+  ctx.strokeStyle="#8fc2c1";ctx.lineWidth=12;
+  ctx.beginPath();ctx.moveTo(170,218);ctx.lineTo(410,218);ctx.quadraticCurveTo(540,218,540,350);ctx.lineTo(540,610);ctx.stroke();
+  ctx.setLineDash([18,16]);ctx.lineDashOffset=-time*28;
+  ctx.strokeStyle="rgba(214,246,238,.75)";ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(170,218);ctx.lineTo(410,218);ctx.quadraticCurveTo(540,218,540,350);ctx.lineTo(540,610);ctx.stroke();
+  ctx.setLineDash([]);ctx.lineCap="butt";
+
+  ctx.strokeStyle="#9c9d82";ctx.lineWidth=8;
+  ctx.beginPath();ctx.moveTo(440,610);ctx.lineTo(440,490);ctx.quadraticCurveTo(440,430,500,430);ctx.stroke();
+  ctx.fillStyle="#4d5956";
+  for(let y=445;y<610;y+=48){ctx.beginPath();ctx.arc(440,y,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#b0a584";ctx.stroke();}
+
+  ctx.fillStyle="#34413f";
+  ctx.fillRect(905,355,160,255);
+  ctx.fillStyle="#5d6965";
+  ctx.fillRect(925,375,120,235);
+  ctx.strokeStyle="#9ca08d";ctx.lineWidth=3;
+  for(let x=940;x<1035;x+=30){ctx.beginPath();ctx.moveTo(x,375);ctx.lineTo(x,610);ctx.stroke();}
+
+  ctx.fillStyle="#d0ba82";
+  ctx.fillRect(760,470,145,140);
+  ctx.fillStyle="#66716d";
+  ctx.fillRect(745,455,175,18);
+  ctx.fillStyle="#303938";
+  ctx.fillRect(790,510,85,100);
+  ctx.fillStyle="#9ec2ba";
+  ctx.fillRect(800,520,65,38);
+
+  ctx.fillStyle="#26312f";
+  ctx.fillRect(310,82,112,18);ctx.fillRect(322,100,88,52);
+  ctx.fillStyle="#d1a55e";
+  ctx.fillRect(338,112,56,30);
+
+  ctx.strokeStyle="rgba(226,222,185,.75)";
+  ctx.lineWidth=2;
+  for(let x=190;x<785;x+=55){
+    ctx.beginPath();ctx.moveTo(x,610);ctx.lineTo(x,590);ctx.stroke();
+  }
+}
 function draw(){
-  ctx.clearRect(0,0,W,H);ctx.fillStyle="#dcd5c3";ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle="rgba(91,91,75,.12)";
-  for(let x=0;x<W;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
-  for(let y=0;y<H;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  ctx.clearRect(0,0,W,H);
+  drawIndustrialEnvironment();
   world.platforms.forEach(drawPlatform);
   for(const g of world.gates){ctx.fillStyle="#9b4b40";ctx.fillRect(g.x,g.y,g.w,g.h);ctx.fillStyle="#623a35";ctx.fillRect(g.x+5,g.y+8,3,g.h-16);}
   for(const p of world.pads){ctx.save();ctx.translate(p.x+p.w/2,p.y+p.h/2);ctx.rotate(p.angle);ctx.fillStyle="#6e8e92";roundedRect(-p.w/2,-p.h/2,p.w,p.h,4);ctx.fill();ctx.restore();}
