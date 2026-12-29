@@ -116,8 +116,47 @@ $("pauseButton").onclick=()=>{
   $("pauseButton").textContent=state==="paused"?"▶":"II";
   showBanner(state==="paused"?"MECHANISM PAUSED":"MECHANISM RESUMED");
 };
-document.querySelectorAll(".level-button").forEach(b=>b.onclick=()=>loadLevel(+b.dataset.level));
+document.querySelectorAll(".level-button").forEach(b=>b.onclick=()=>{
+  homeScreen.classList.add("hidden");
+  loadLevel(+b.dataset.level);
+});
 $("nextButton").onclick=()=>loadLevel((levelIndex+1)%levels.length);
+
+const homeScreen=$("homeScreen");
+let selectedHomeLevel=0;
+
+document.querySelectorAll(".home-level-card").forEach(card=>{
+  card.onclick=()=>{
+    selectedHomeLevel=+card.dataset.level;
+    document.querySelectorAll(".home-level-card").forEach(c=>c.classList.toggle("active",c===card));
+    $("selectedLevelText").textContent=String(selectedHomeLevel+1).padStart(2,"0")+" / 03";
+  };
+});
+
+function beginSelectedLevel(){
+  loadLevel(selectedHomeLevel);
+  homeScreen.classList.add("hidden");
+  state="playing";
+  $("pauseButton").textContent="II";
+}
+
+$("playButton").onclick=beginSelectedLevel;
+$("guidePlay").onclick=()=>{
+  $("guideModal").classList.remove("open");
+  beginSelectedLevel();
+};
+$("instructionsButton").onclick=()=>$("guideModal").classList.add("open");
+$("closeGuide").onclick=()=>$("guideModal").classList.remove("open");
+$("homeSettingsButton").onclick=()=>$("settingsModal").classList.add("open");
+$("closeSettings").onclick=()=>$("settingsModal").classList.remove("open");
+$("settingsToMenu").onclick=()=>{
+  $("settingsModal").classList.remove("open");
+  state="menu";
+  homeScreen.classList.remove("hidden");
+};
+$("motionToggle").onchange=e=>{
+  document.documentElement.classList.toggle("reduce-motion",!e.target.checked);
+};
 
 function aabb(body,r){return body.x+body.w/2>r.x&&body.x-body.w/2<r.x+r.w&&body.y+body.h/2>r.y&&body.y-body.h/2<r.y+r.h;}
 function circleRect(c,r){
@@ -279,4 +318,6 @@ function loop(now){
   const dt=Math.min(.032,(now-lastTime)/1000);lastTime=now;if(state==="playing")update(dt);draw();requestAnimationFrame(loop);
 }
 
-loadLevel(0);requestAnimationFrame(loop);
+loadLevel(0);
+state="menu";
+requestAnimationFrame(loop);

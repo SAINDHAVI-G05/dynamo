@@ -7,6 +7,49 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <section id="homeScreen" class="home-screen" aria-label="Main menu">
+    <div class="home-grain"></div>
+    <div class="home-brand">
+      <div class="home-emblem" aria-hidden="true">
+        <span class="emblem-ring"></span>
+        <span class="emblem-core"></span>
+        <i></i><i></i><i></i><i></i>
+      </div>
+      <p>CHRONO WORKSHOP PRESENTS</p>
+      <h1>DYNAMO <span>ARCHIMEDES</span></h1>
+      <div class="title-rule"><b></b><em>MECHANICAL PUZZLES</em><b></b></div>
+    </div>
+
+    <div class="home-content">
+      <aside class="home-instructions">
+        <p class="panel-label">HOW TO OPERATE</p>
+        <div class="instruction-row"><span>01</span><div><strong>GRASP</strong><small>Drag mechanisms and weights</small></div></div>
+        <div class="instruction-row"><span>02</span><div><strong>CHARGE</strong><small>Bring the core to each dynamo</small></div></div>
+        <div class="instruction-row"><span>03</span><div><strong>DELIVER</strong><small>Secure the core in the vault</small></div></div>
+      </aside>
+
+      <div class="home-center">
+        <button id="playButton" class="play-button" type="button"><span>▶</span><strong>PLAY</strong><small>BEGIN THE EXPERIMENT</small></button>
+        <button id="instructionsButton" class="text-button" type="button">VIEW FIELD GUIDE</button>
+      </div>
+
+      <aside class="home-levels">
+        <div class="level-heading"><p class="panel-label">SELECT CHAMBER</p><span id="selectedLevelText">01 / 03</span></div>
+        <button class="home-level-card active" data-level="0">
+          <span class="level-number">01</span><div><strong>THE FIRST LEVER</strong><small>Orientation chamber</small></div><i>›</i>
+        </button>
+        <button class="home-level-card" data-level="1">
+          <span class="level-number">02</span><div><strong>THE SUNKEN BRIDGE</strong><small>Dual plate mechanism</small></div><i>›</i>
+        </button>
+        <button class="home-level-card" data-level="2">
+          <span class="level-number">03</span><div><strong>THE HIGH ASCENT</strong><small>Pressure spring trial</small></div><i>›</i>
+        </button>
+      </aside>
+    </div>
+
+    <button id="homeSettingsButton" class="settings-button" type="button" aria-label="Open settings"><span>⚙</span> SETTINGS</button>
+  </section>
+
   <main class="game-shell">
     <header class="topbar">
       <div class="brand">
@@ -66,6 +109,28 @@
       <div id="stars" class="stars" aria-label="Level rating"><span>★</span><span>★</span><span>★</span></div>
       <p id="winDetail"></p>
       <button id="nextButton" class="reset-button" type="button">NEXT CHAMBER →</button>
+    </div>
+
+    <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="settings-card">
+        <button id="closeSettings" class="modal-close" type="button" aria-label="Close settings">×</button>
+        <p class="eyebrow">CHRONO WORKSHOP</p>
+        <h2 id="settingsTitle">Settings</h2>
+        <label class="setting-row"><span><strong>Sound effects</strong><small>Mechanical feedback</small></span><input id="soundToggle" type="checkbox" checked></label>
+        <label class="setting-row"><span><strong>Motion</strong><small>Ambient machine movement</small></span><input id="motionToggle" type="checkbox" checked></label>
+        <button id="settingsToMenu" class="reset-button" type="button">RETURN TO TITLE</button>
+      </div>
+    </div>
+
+    <div id="guideModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="settings-card guide-card">
+        <button id="closeGuide" class="modal-close" type="button" aria-label="Close guide">×</button>
+        <p class="eyebrow">ARCHIMEDES FIELD GUIDE</p>
+        <h2 id="guideTitle">Operating the mechanism</h2>
+        <p>Drag the bronze core and wooden counterweights. Pressure plates activate beneath the mechanisms placed on them. Reach every blue dynamo, then guide the core into the vault.</p>
+        <div class="guide-diagram"><span class="guide-core"></span><b>→</b><span class="guide-dynamo"></span><b>→</b><span class="guide-vault"></span></div>
+        <button id="guidePlay" class="reset-button" type="button">BEGIN EXPERIMENT</button>
+      </div>
     </div>
   </div>
   <script src="game.js"></script>
