@@ -10,10 +10,11 @@ let levelIndex = 0, world, state = "playing", drag = null;
 let moveCount = 0, elapsed = 0, lastTime = performance.now(), winShown = false, particles = [];
 const machinery = {
   flywheel:{x:705,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5},
-  screw:{x:610,y:530,r:52,angle:0,speed:0},
+  screw:{x:650,y:505,r:70,angle:0,speed:0,targetSpeed:0,length:260,waterLevel:.18},
   keys:{}
 };
 let machineryDrag=null;
+let screwDrops=[];
 
 const levels = [
   {
@@ -67,6 +68,9 @@ function loadLevel(index) {
   machinery.flywheel.targetSpeed=0;
   if($("flywheelSpeed")) $("flywheelSpeed").value="0";
   machinery.screw.angle=0;machinery.screw.speed=0;
+  machinery.screw.targetSpeed=0;
+  machinery.screw.waterLevel=.18;
+  if($("screwSpeed"))$("screwSpeed").value="0";
   modal.classList.remove("open"); $("pauseButton").textContent="II";
   $("levelName").textContent=levels[index].name;
   $("levelBrief").textContent=levels[index].brief;
@@ -124,6 +128,9 @@ canvas.addEventListener("pointermove",e=>{
     if(machine===machinery.flywheel){
       machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
       if($("flywheelSpeed")) $("flywheelSpeed").value=machine.targetSpeed;
+    }else{
+      machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
+      if($("screwSpeed"))$("screwSpeed").value=machine.targetSpeed;
     }
     machineryDrag.lastAngle=angle;
     return;
@@ -232,6 +239,15 @@ if($("flywheelSpeed")){
   });
 }
 
+if($("screwSpeed")){
+  $("screwSpeed").addEventListener("input",e=>{
+    machinery.screw.targetSpeed=Number(e.target.value);
+  });
+  $("screwSpeed").addEventListener("change",e=>{
+    machinery.screw.targetSpeed=Number(e.target.value);
+  });
+}
+
 document.querySelectorAll(".machine-turn").forEach(button=>{
   const name=button.dataset.machine;
   const direction=Number(button.dataset.direction);
@@ -240,7 +256,9 @@ document.querySelectorAll(".machine-turn").forEach(button=>{
       machinery.flywheel.targetSpeed=Math.max(-5,Math.min(5,machinery.flywheel.targetSpeed+direction*1.5));
       if($("flywheelSpeed")) $("flywheelSpeed").value=machinery.flywheel.targetSpeed;
     }else{
-      machinery[name].speed+=direction*4;
+      machinery.screw.targetSpeed=Math.max(-5,Math.min(5,machinery.screw.targetSpeed+direction*1.5));
+      machinery.screw.speed+=direction*.8;
+      if($("screwSpeed"))$("screwSpeed").value=machinery.screw.targetSpeed;
     }
     button.classList.add("active");
   };
@@ -329,16 +347,38 @@ function update(dt){
   if(machinery.keys.q||machinery.keys.e){
     if($("flywheelSpeed")) $("flywheelSpeed").value=machinery.flywheel.targetSpeed;
   }
-  if(machinery.keys.a)machinery.screw.speed-=3*dt;
-  if(machinery.keys.d)machinery.screw.speed+=3*dt;
+  if(machinery.keys.a)machinery.screw.targetSpeed=Math.max(-5,machinery.screw.targetSpeed-3*dt);
+  if(machinery.keys.d)machinery.screw.targetSpeed=Math.min(5,machinery.screw.targetSpeed+3*dt);
+  if(machinery.keys.a||machinery.keys.d){
+    if($("screwSpeed"))$("screwSpeed").value=machinery.screw.targetSpeed;
+  }
+  const screw=machinery.screw;
+  if(screw.speed>.35){
+    screw.waterLevel=Math.min(1,screw.waterLevel+screw.speed*.008*dt);
+  }else if(screw.speed<-.35){
+    screw.waterLevel=Math.max(0,screw.waterLevel+screw.speed*.004*dt);
+  }
+  if($("cisternFill"))$("cisternFill").style.width=Math.round(screw.waterLevel*100)+"%";
+  if(screw.speed>.35){
+    screwDrops.push({
+      progress:Math.random()<.5?0:.18,
+      speed:.12+Math.abs(screw.speed)*.018,
+      phase:Math.random()*Math.PI*2
+    });
+    if(screwDrops.length>14)screwDrops.shift();
+  }
+  for(const drop of screwDrops){
+    drop.progress+=drop.speed*dt;
+    if(drop.progress>1.08)drop.progress=-.08;
+  }
   for(const name of ["flywheel","screw"]){
     const machine=machinery[name];
     if(name==="flywheel"){
       machine.speed+=(machine.targetSpeed-machine.speed)*Math.min(1,dt*5);
       machine.speed=Math.max(-5,Math.min(5,machine.speed));
     }else{
-      machine.speed=Math.max(-8,Math.min(8,machine.speed));
-      machine.speed*=Math.pow(.985,dt*60);
+      machine.speed+=(machine.targetSpeed-machine.speed)*Math.min(1,dt*4);
+      machine.speed=Math.max(-5,Math.min(5,machine.speed));
     }
     machine.angle+=machine.speed*dt;
   }
@@ -448,27 +488,67 @@ function drawMachineControls(){
   const screw=machinery.screw;
   ctx.save();
   ctx.translate(screw.x,screw.y);
-  ctx.rotate(-.18);
-  ctx.fillStyle="#7b8a84";
-  ctx.strokeStyle="#384542";
-  ctx.lineWidth=5;
-  ctx.beginPath();ctx.ellipse(0,0,58,26,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-  ctx.save();
-  ctx.rotate(screw.angle);
-  ctx.strokeStyle="#d2b66f";
-  ctx.lineWidth=8;
-  ctx.beginPath();
-  for(let x=-50;x<=50;x+=5){
-    const y=Math.sin(x*.16)*18;
-    if(x===-50)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  ctx.rotate(-.58);
+
+  ctx.fillStyle="#61706c";
+  ctx.strokeStyle="#2f3b39";
+  ctx.lineWidth=6;
+  roundedRect(-132,-28,264,56,28);
+  ctx.fill();ctx.stroke();
+
+  ctx.fillStyle="#91a8a3";
+  ctx.beginPath();ctx.ellipse(0,0,124,20,0,0,Math.PI*2);ctx.fill();
+
+  ctx.strokeStyle="#d6bd75";
+  ctx.lineWidth=9;
+  ctx.lineCap="round";
+  for(let strand=0;strand<3;strand++){
+    ctx.beginPath();
+    for(let x=-116;x<=116;x+=4){
+      const phase=screw.angle*1.7+x*.105+strand*Math.PI*2/3;
+      const y=Math.sin(phase)*20;
+      if(x===-116)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
-  ctx.restore();
+
+  ctx.strokeStyle="#35433f";ctx.lineWidth=10;
+  ctx.beginPath();ctx.moveTo(-132,0);ctx.lineTo(132,0);ctx.stroke();
   ctx.fillStyle="#26312f";
-  ctx.beginPath();ctx.arc(-58,0,10,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(58,0,10,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(-132,0,13,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(132,0,13,0,Math.PI*2);ctx.fill();
+
+  ctx.fillStyle="#56aeb5";
+  if(screw.speed>.35){
+    ctx.globalAlpha=.85;
+    for(const drop of screwDrops){
+      if(drop.progress<0||drop.progress>1)continue;
+      const x=-120+drop.progress*240;
+      const y=Math.sin(drop.phase+screw.angle*2)*12;
+      ctx.beginPath();ctx.ellipse(x,y,5,8,0,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
   ctx.restore();
-  ctx.fillStyle="#35413f";ctx.fillRect(screw.x-68,screw.y+28,136,18);
+
+  ctx.fillStyle="#3d4a47";
+  ctx.fillRect(485,610,150,28);
+  ctx.fillStyle="#20808a";
+  ctx.fillRect(485,590,150,20);
+  ctx.fillStyle="rgba(205,248,244,.75)";
+  ctx.fillRect(490,596,140,4);
+
+  ctx.fillStyle="#4b5855";
+  ctx.fillRect(748,390,150,58);
+  ctx.fillStyle="#7a8984";
+  ctx.fillRect(758,400,130,48);
+  const cisternHeight=40*screw.waterLevel;
+  ctx.fillStyle="#58aeb1";
+  ctx.fillRect(763,445-cisternHeight,120,cisternHeight);
+  ctx.fillStyle="rgba(218,249,244,.8)";
+  ctx.fillRect(768,440-cisternHeight,110,4);
+  ctx.strokeStyle="#26312f";ctx.lineWidth=5;
+  ctx.strokeRect(748,390,150,58);
 }
 function drawIndustrialEnvironment(){
   const time=elapsed;
