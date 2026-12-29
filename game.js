@@ -21,12 +21,13 @@ const waterCollisions={count:0,flash:0};
 
 const levels = [
   {
-    name:"THE FIRST LEVER", brief:"Place a counterweight on the red plate. Carry the core across the charged dynamos.",
-    plate:{x:170,y:535,w:190,h:22}, dynamos:[{x:820,y:250},{x:930,y:250}],
+    name:"THE FIRST LEVER", brief:"Beginner chamber: run the screw pump, fill the upper cistern, place the weight, and deliver the core.",
+    stage:"BEGINNER CHAMBER",
+    plate:{x:170,y:535,w:190,h:22}, dynamos:[{x:820,y:250}],
     goal:{x:940,y:535,w:90,h:60}, moveLimit:3,
     platforms:[{x:0,y:610,w:1100,h:40},{x:500,y:520,w:260,h:24},{x:700,y:390,w:250,h:22},{x:30,y:180,w:260,h:18}],
     gates:[{x:1045,y:440,w:18,h:170,openY:390}],
-    boxes:[{x:250,y:120,w:72,h:72,label:"A"},{x:180,y:120,w:50,h:50,label:"B"}],
+    boxes:[{x:250,y:120,w:72,h:72,label:"A"}],
     ball:{x:90,y:145,r:25}, pads:[]
   },
   {
@@ -69,16 +70,20 @@ function loadLevel(index) {
   state="playing"; drag=null; moveCount=0; elapsed=0; winShown=false; particles=[];
   pipeParticles=[];channelParticles=[];screwDrops=[];
   waterCollisions.count=0;waterCollisions.flash=0;
+  world.beginnerReady=false;
   machinery.flywheel.angle=0;machinery.flywheel.speed=0;
   machinery.flywheel.targetSpeed=0;
   if($("flywheelSpeed")) $("flywheelSpeed").value="0";
   machinery.screw.angle=0;machinery.screw.speed=0;
   machinery.screw.targetSpeed=0;
-  machinery.screw.waterLevel=.18;
+  machinery.screw.waterLevel=index===0?.12:.18;
   if($("screwSpeed"))$("screwSpeed").value="0";
+  if($("cisternFill"))$("cisternFill").style.width=Math.round(machinery.screw.waterLevel*100)+"%";
   modal.classList.remove("open"); $("pauseButton").textContent="II";
   $("levelName").textContent=levels[index].name;
   $("levelBrief").textContent=levels[index].brief;
+  $("stageBadge").textContent=levels[index].stage||"STANDARD CHAMBER";
+  $("stageBadge").style.display=index===0?"inline-block":"none";
   $("objectiveBall").checked=false; $("objectiveCharge").checked=false; $("objectiveMoves").checked=false;
   document.querySelectorAll(".level-button").forEach((b,i)=>b.classList.toggle("active",i===index));
   updateHud();
@@ -472,6 +477,12 @@ function update(dt){
     screw.waterLevel=Math.max(0,screw.waterLevel+screw.speed*.004*dt);
   }
   if($("cisternFill"))$("cisternFill").style.width=Math.round(screw.waterLevel*100)+"%";
+  if(levelIndex===0&&screw.waterLevel>=.55&&!world.beginnerReady){
+    world.beginnerReady=true;
+    if(world.dynamos[0])world.dynamos[0].active=true;
+    burst(world.dynamos[0].x,world.dynamos[0].y,"#65b8d5",18);
+    showBanner("CISTERN FULL · DYNAMO READY");
+  }
   if(screw.speed>.35){
     screwDrops.push({
       progress:Math.random()<.5?0:.18,
