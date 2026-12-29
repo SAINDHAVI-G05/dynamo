@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dynamo Archimedes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span></div>
+        <div><p class="eyebrow">CHRONO WORKSHOP</p><h1>Dynamo Archimedes</h1></div>
+      </div>
+      <nav class="level-nav" aria-label="Levels">
+        <button class="level-button active" data-level="0"><span>01</span><small>THE FIRST</small></button>
+        <button class="level-button" data-level="1"><span>02</span><small>THE BRIDGE</small></button>
+        <button class="level-button" data-level="2"><span>03</span><small>THE ASCENT</small></button>
+      </nav>
+      <div class="actions">
+        <button id="pauseButton" class="icon-button" type="button" title="Pause">II</button>
+        <button id="resetButton" class="reset-button" type="button"><span>↻</span> RESET</button>
+      </div>
+    </header>
+
+    <section class="play-area">
+      <aside class="side-panel">
+        <div>
+          <p class="panel-label">CHAPTER</p>
+          <h2 id="levelName">THE FIRST LEVER</h2>
+          <p id="levelBrief" class="brief"></p>
+        </div>
+        <div class="objectives">
+          <p class="panel-label">OBJECTIVES</p>
+          <label><input type="checkbox" id="objectiveBall" disabled> Deliver the core</label>
+          <label><input type="checkbox" id="objectiveCharge" disabled> Light the dynamos</label>
+          <label><input type="checkbox" id="objectiveMoves" disabled> Use 3 moves or fewer</label>
+        </div>
+        <div class="dynamo-meter">
+          <div class="meter-head"><span>DYNAMO CHARGE</span><strong id="chargeText">0%</strong></div>
+          <div class="meter-track"><div id="chargeFill"></div></div>
+        </div>
+      </aside>
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="1100" height="650" aria-label="Dynamo Archimedes puzzle board"></canvas>
+        <div id="statusBanner" class="status-banner"></div>
+      </div>
+    </section>
+
+    <footer class="hint-bar">
+      <span class="mouse-icon" aria-hidden="true"></span>
+      <p><strong>DRAG</strong> components to solve the mechanism</p>
+      <div class="legend">
+        <span><i class="dot bronze"></i> CORE</span>
+        <span><i class="dot blue"></i> DYNAMO</span>
+        <span><i class="dot red"></i> PRESSURE PLATE</span>
+      </div>
+    </footer>
+  </main>
+
+  <div id="winModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal-card">
+      <p class="eyebrow">MECHANISM COMPLETE</p>
+      <h2 id="winTitle">The core is secured</h2>
+      <div id="stars" class="stars" aria-label="Level rating"><span>★</span><span>★</span><span>★</span></div>
+      <p id="winDetail"></p>
+      <button id="nextButton" class="reset-button" type="button">NEXT CHAMBER →</button>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
