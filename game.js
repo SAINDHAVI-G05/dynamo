@@ -175,7 +175,7 @@ function updatePlate(p){
 }
 
 function burst(x,y,color,count=14){
-  for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=30+Math.random()*100;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4+Math.random*.5,color});}
+  for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=30+Math.random()*100;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4+Math.random()*.5,color});}
 }
 
 function resetBall(){
@@ -203,7 +203,7 @@ function update(dt){
 
   updatePlate(world.plate);if(world.plate2)updatePlate(world.plate2);
   let open=world.plate.active;if(world.plate2)open=open&&world.plate2.active;
-  for(const g of world.gates){g.active=open;g.y+=(g.active?g.openY:g.baseY-g.y)*Math.min(1,dt*5);}
+  for(const g of world.gates){g.active=open;const target=g.active?g.openY:g.baseY;g.y+=(target-g.y)*Math.min(1,dt*5);}
   // fallback collision target calculation above because gate openY is an absolute position
   for(const pad of world.pads){
     if(circleRect(c,pad)){c.vy=-520;c.vx+=pad.angle*280;}
