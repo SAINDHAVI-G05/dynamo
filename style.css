@@ -146,6 +146,14 @@ canvas { width:100%;height:100%;display:block;cursor:grab;touch-action:none; } c
   text-align:center;
   white-space:nowrap;
 }
+.pump-rate {
+  margin-top:4px;
+  color:#8a5635;
+  font-size:7px;
+  font-weight:800;
+  letter-spacing:.7px;
+  text-align:center;
+}
 .stage-timer {
   display:flex;
   justify-content:space-between;

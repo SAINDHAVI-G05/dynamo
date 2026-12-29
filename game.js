@@ -10,16 +10,18 @@ let levelIndex = 0, world, state = "playing", drag = null;
 let moveCount = 0, elapsed = 0, remainingTime = 0, lastTime = performance.now(), winShown = false, particles = [];
 let currentScore=0;
 const machinery = {
-  flywheel:{x:705,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5},
-  flywheel2:{x:925,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5},
-  flywheel3:{x:1040,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5},
-  screw:{x:650,y:505,r:70,angle:0,speed:0,targetSpeed:0,length:260,waterLevel:.18},
-  screw2:{x:835,y:505,r:70,angle:0,speed:0,targetSpeed:0,length:260,waterLevel:.18},
-  screw3:{x:970,y:505,r:70,angle:0,speed:0,targetSpeed:0,length:260,waterLevel:.18},
+  flywheel:{x:705,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5,profile:{flow:.008,particle:.055,channel:.11}},
+  flywheel2:{x:925,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5,profile:{flow:.006,particle:.045,channel:.09}},
+  flywheel3:{x:1040,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5,profile:{flow:.004,particle:.035,channel:.075}},
+  screw:{x:650,y:505,r:70,angle:0,speed:0,targetSpeed:0,length:260,waterLevel:.18,transport:.008},
+  screw2:{x:835,y:505,r:70,angle:0,speed:0,targetSpeed:0,length:260,waterLevel:.18,transport:.006},
+  screw3:{x:970,y:505,r:70,angle:0,speed:0,targetSpeed:0,length:260,waterLevel:.18,transport:.004},
   keys:{}
 };
 let machineryDrag=null;
 let screwDrops=[];
+let screw2Drops=[];
+let screw3Drops=[];
 let pipeParticles=[];
 let channelParticles=[];
 const waterCollisions={count:0,flash:0};
@@ -89,6 +91,7 @@ function loadLevel(index) {
   state="playing"; drag=null; moveCount=0; elapsed=0; winShown=false; particles=[];currentScore=0;
   remainingTime=levels[index].timeLimit||0;
   pipeParticles=[];channelParticles=[];screwDrops=[];
+  screw2Drops=[];screw3Drops=[];
   waterCollisions.count=0;waterCollisions.flash=0;
   world.beginnerReady=false;
   machinery.flywheel.angle=0;machinery.flywheel.speed=0;
@@ -131,13 +134,6 @@ function loadLevel(index) {
   $("thirdPumpControl").hidden=index!==2;
   if($("screw2Speed"))$("screw2Speed").value="0";
   if($("cisternFill2"))$("cisternFill2").style.width=Math.round(machinery.screw2.waterLevel*100)+"%";
-  if($("cisternFill3"))$("cisternFill3").style.width=Math.round(machinery.screw3.waterLevel*100)+"%";
-  if(machinery.screw3.speed>.35){
-    machinery.screw3.waterLevel=Math.min(1,machinery.screw3.waterLevel+machinery.screw3.speed*.008*dt);
-  }else if(machinery.screw3.speed<-.35){
-    machinery.screw3.waterLevel=Math.max(0,machinery.screw3.waterLevel+machinery.screw3.speed*.004*dt);
-  }
-  if($("cisternFill3"))$("cisternFill3").style.width=Math.round(machinery.screw3.waterLevel*100)+"%";
   $("objectiveBall").checked=false; $("objectiveCharge").checked=false; $("objectiveMoves").checked=false;
   document.querySelectorAll(".level-button").forEach((b,i)=>b.classList.toggle("active",i===index));
   updateHud();
@@ -693,17 +689,23 @@ function update(dt){
   updateWaterPhysics(dt,pumpDirection,pumpActive);
   collideWaterParticles(dt,pumpDirection);
   if(screw.speed>.35){
-    screw.waterLevel=Math.min(1,screw.waterLevel+screw.speed*.008*dt);
+    screw.waterLevel=Math.min(1,screw.waterLevel+screw.speed*screw.transport*dt);
   }else if(screw.speed<-.35){
-    screw.waterLevel=Math.max(0,screw.waterLevel+screw.speed*.004*dt);
+    screw.waterLevel=Math.max(0,screw.waterLevel+screw.speed*screw.transport*.5*dt);
   }
   if($("cisternFill"))$("cisternFill").style.width=Math.round(screw.waterLevel*100)+"%";
   if(machinery.screw2.speed>.35){
-    machinery.screw2.waterLevel=Math.min(1,machinery.screw2.waterLevel+machinery.screw2.speed*.008*dt);
+    machinery.screw2.waterLevel=Math.min(1,machinery.screw2.waterLevel+machinery.screw2.speed*machinery.screw2.transport*dt);
   }else if(machinery.screw2.speed<-.35){
-    machinery.screw2.waterLevel=Math.max(0,machinery.screw2.waterLevel+machinery.screw2.speed*.004*dt);
+    machinery.screw2.waterLevel=Math.max(0,machinery.screw2.waterLevel+machinery.screw2.speed*machinery.screw2.transport*.5*dt);
   }
   if($("cisternFill2"))$("cisternFill2").style.width=Math.round(machinery.screw2.waterLevel*100)+"%";
+  if(machinery.screw3.speed>.35){
+    machinery.screw3.waterLevel=Math.min(1,machinery.screw3.waterLevel+machinery.screw3.speed*machinery.screw3.transport*dt);
+  }else if(machinery.screw3.speed<-.35){
+    machinery.screw3.waterLevel=Math.max(0,machinery.screw3.waterLevel+machinery.screw3.speed*machinery.screw3.transport*.5*dt);
+  }
+  if($("cisternFill3"))$("cisternFill3").style.width=Math.round(machinery.screw3.waterLevel*100)+"%";
   if(levelIndex===0&&screw.waterLevel>=.55&&!world.beginnerReady){
     world.beginnerReady=true;
     if(world.dynamos[0])world.dynamos[0].active=true;
@@ -732,6 +734,22 @@ function update(dt){
     if(screwDrops.length>14)screwDrops.shift();
   }
   for(const drop of screwDrops){
+    drop.progress+=drop.speed*dt;
+    if(drop.progress>1.08)drop.progress=-.08;
+  }
+  if(machinery.screw2.speed>.35){
+    screw2Drops.push({progress:Math.random()<.5?0:.18,speed:.10+Math.abs(machinery.screw2.speed)*.014,phase:Math.random()*6.28});
+    if(screw2Drops.length>12)screw2Drops.shift();
+  }
+  if(machinery.screw3.speed>.35){
+    screw3Drops.push({progress:Math.random()<.5?0:.18,speed:.08+Math.abs(machinery.screw3.speed)*.010,phase:Math.random()*6.28});
+    if(screw3Drops.length>10)screw3Drops.shift();
+  }
+  for(const drop of screw2Drops){
+    drop.progress+=drop.speed*dt;
+    if(drop.progress>1.08)drop.progress=-.08;
+  }
+  for(const drop of screw3Drops){
     drop.progress+=drop.speed*dt;
     if(drop.progress>1.08)drop.progress=-.08;
   }
@@ -987,6 +1005,13 @@ function drawMachineControls(){
     ctx.fillRect(955,440-cisternHeight2,110,4);
     ctx.strokeStyle="#26312f";ctx.lineWidth=5;
     ctx.strokeRect(935,390,150,58);
+    ctx.fillStyle="#56aeb5";
+    for(const drop of screw2Drops){
+      if(drop.progress<0||drop.progress>1)continue;
+      const x=835-120+drop.progress*240;
+      const y=430+Math.sin(drop.phase+screw2.angle*2)*12;
+      ctx.beginPath();ctx.ellipse(x,y,4,6,0,0,Math.PI*2);ctx.fill();
+    }
     if(levelIndex===2){
       const screw3=machinery.screw3;
       ctx.save();ctx.translate(screw3.x,screw3.y);ctx.rotate(-.58);
@@ -1010,6 +1035,13 @@ function drawMachineControls(){
       ctx.fillStyle="#58aeb1";ctx.fillRect(1035,445-cisternHeight3,120,cisternHeight3);
       ctx.fillStyle="rgba(218,249,244,.8)";ctx.fillRect(1040,440-cisternHeight3,110,4);
       ctx.strokeStyle="#26312f";ctx.lineWidth=5;ctx.strokeRect(1020,390,150,58);
+      ctx.fillStyle="#56aeb5";
+      for(const drop of screw3Drops){
+        if(drop.progress<0||drop.progress>1)continue;
+        const x=970-120+drop.progress*240;
+        const y=430+Math.sin(drop.phase+screw3.angle*2)*12;
+        ctx.beginPath();ctx.ellipse(x,y,3,5,0,0,Math.PI*2);ctx.fill();
+      }
     }
   }
 }
