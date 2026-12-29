@@ -101,10 +101,14 @@ function loadLevel(index) {
   if($("screwSpeed"))$("screwSpeed").value="0";
   if($("cisternFill"))$("cisternFill").style.width=Math.round(machinery.screw.waterLevel*100)+"%";
   modal.classList.remove("open"); $("pauseButton").textContent="II";
+  if($("retryModal"))$("retryModal").classList.remove("open");
   $("levelName").textContent=levels[index].name;
   $("levelBrief").textContent=levels[index].brief;
   $("stageBadge").textContent=levels[index].stage||"STANDARD CHAMBER";
   $("stageBadge").style.display=index===0?"inline-block":"none";
+  if(index===1){
+    $("levelBrief").textContent="Timed dual-cistern trial: fill both upper cisterns to 55% before the 90-second limit.";
+  }
   if($("stageTimer")){
     $("stageTimer").hidden=!levels[index].timeLimit;
     $("stageTimer").classList.remove("danger");
@@ -231,6 +235,14 @@ document.querySelectorAll(".level-button").forEach(b=>b.onclick=()=>{
   loadLevel(+b.dataset.level);
 });
 $("nextButton").onclick=()=>loadLevel((levelIndex+1)%levels.length);
+const retryModal=$("retryModal");
+
+$("retryButton").onclick=()=>loadLevel(levelIndex);
+$("retryMenuButton").onclick=()=>{
+  retryModal.classList.remove("open");
+  homeScreen.classList.remove("hidden");
+  state="menu";
+};
 
 const homeScreen=$("homeScreen");
 let selectedHomeLevel=0;
@@ -495,9 +507,8 @@ function update(dt){
     if($("timerText"))$("timerText").textContent=String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
     if($("stageTimer"))$("stageTimer").classList.toggle("danger",remainingTime<=15);
     if(remainingTime===0&&!winShown){
-      state="paused";
-      showBanner("TIME EXPIRED · RESET THE CHAMBER");
-      setTimeout(()=>loadLevel(levelIndex),2200);
+      showBanner("TIME EXPIRED");
+      showRetry();
     }
   }
   for(const obstacle of world.obstacles||[]){
@@ -624,7 +635,7 @@ function update(dt){
     showBanner("CISTERN FULL · DYNAMO READY");
     setTimeout(showWin,700);
   }
-  if(levelIndex===1&&screw.waterLevel>=.55&&machinery.screw2.waterLevel>=.55&&!winShown){
+  if(levelIndex===1&&remainingTime>0&&screw.waterLevel>=.55&&machinery.screw2.waterLevel>=.55&&!winShown){
     winShown=true;
     world.goal.active=true;
     world.dynamos.forEach(d=>d.active=true);
@@ -685,6 +696,14 @@ function update(dt){
   }
   if(world.goal.active&&world.dynamos.every(d=>d.active)&&!winShown){winShown=true;setTimeout(showWin,500);}
   updateHud();
+}
+
+function showRetry(){
+  if(state==="retry")return;
+  state="retry";
+  $("retryCistern1").textContent=Math.round(machinery.screw.waterLevel*100)+"%";
+  $("retryCistern2").textContent=Math.round(machinery.screw2.waterLevel*100)+"%";
+  retryModal.classList.add("open");
 }
 
 function showWin(){

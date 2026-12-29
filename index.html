@@ -155,6 +155,22 @@
         <div><span>CISTERN</span><strong id="winCistern">0%</strong></div>
         <div><span>TIME</span><strong id="winTime">0s</strong></div>
       </div>
+
+      <div id="retryModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="retryTitle">
+        <div class="modal-card retry-card">
+          <p class="eyebrow">CHAMBER CLOCK EXPIRED</p>
+          <h2 id="retryTitle">The cisterns did not fill</h2>
+          <div class="retry-meter">
+            <div><span>CISTERN I</span><strong id="retryCistern1">0%</strong></div>
+            <div><span>CISTERN II</span><strong id="retryCistern2">0%</strong></div>
+          </div>
+          <p>Coordinate both flywheels and pumps before the timer reaches zero.</p>
+          <div class="retry-actions">
+            <button id="retryButton" class="reset-button" type="button">RETRY CHAMBER</button>
+            <button id="retryMenuButton" class="text-button" type="button">RETURN TO LEVELS</button>
+          </div>
+        </div>
+      </div>
       <p id="winDetail"></p>
       <button id="nextButton" class="reset-button" type="button">NEXT CHAMBER →</button>
     </div>

@@ -187,6 +187,13 @@ canvas { width:100%;height:100%;display:block;cursor:grab;touch-action:none; } c
 .score-panel div:last-child { border-right:0; }
 .score-panel span { display:block; margin-bottom:5px; color:#777162; font-size:8px; letter-spacing:1.2px; }
 .score-panel strong { font-family:Georgia,serif; font-size:18px; color:#8a5635; }
+.retry-card { width:430px; }
+.retry-meter { display:grid; grid-template-columns:1fr 1fr; margin:18px 0; border-top:1px solid #d1cbba; border-bottom:1px solid #d1cbba; }
+.retry-meter div { padding:12px; border-right:1px solid #d1cbba; }
+.retry-meter div:last-child { border-right:0; }
+.retry-meter span { display:block; margin-bottom:5px; color:#777162; font-size:8px; letter-spacing:1.2px; }
+.retry-meter strong { font-family:Georgia,serif; font-size:20px; color:#a94a3d; }
+.retry-actions { display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:18px; }
 .modal-card p:not(.eyebrow) { color:#686b61;font-size:13px; }
 @media (max-height:760px) { .game-shell { height:calc(100vh - 20px);min-height:620px; } body { min-height:640px; } }
 
