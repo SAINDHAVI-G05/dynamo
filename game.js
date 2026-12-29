@@ -12,8 +12,10 @@ let currentScore=0;
 const machinery = {
   flywheel:{x:705,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5},
   flywheel2:{x:925,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5},
+  flywheel3:{x:1040,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5},
   screw:{x:650,y:505,r:70,angle:0,speed:0,targetSpeed:0,length:260,waterLevel:.18},
   screw2:{x:835,y:505,r:70,angle:0,speed:0,targetSpeed:0,length:260,waterLevel:.18},
+  screw3:{x:970,y:505,r:70,angle:0,speed:0,targetSpeed:0,length:260,waterLevel:.18},
   keys:{}
 };
 let machineryDrag=null;
@@ -50,6 +52,7 @@ const levels = [
   },
   {
     name:"THE HIGH ASCENT", brief:"Charge the lower dynamo, then load the spring plates to launch the core through the upper ring.",
+    stage:"ADVANCED CHAMBER",
     plate:{x:95,y:535,w:180,h:22}, plate2:{x:565,y:535,w:145,h:22},
     dynamos:[{x:245,y:365},{x:760,y:240},{x:930,y:240}],
     goal:{x:820,y:510,w:110,h:70}, moveLimit:5,
@@ -93,11 +96,15 @@ function loadLevel(index) {
   if($("flywheelSpeed")) $("flywheelSpeed").value="0";
   machinery.flywheel2.angle=0;machinery.flywheel2.speed=0;machinery.flywheel2.targetSpeed=0;
   if($("flywheel2Speed"))$("flywheel2Speed").value="0";
+  machinery.flywheel3.angle=0;machinery.flywheel3.speed=0;machinery.flywheel3.targetSpeed=0;
+  if($("flywheel3Speed"))$("flywheel3Speed").value="0";
   machinery.screw.angle=0;machinery.screw.speed=0;
   machinery.screw.targetSpeed=0;
   machinery.screw.waterLevel=index===0?.12:.18;
   machinery.screw2.angle=0;machinery.screw2.speed=0;machinery.screw2.targetSpeed=0;
   machinery.screw2.waterLevel=.18;
+  machinery.screw3.angle=0;machinery.screw3.speed=0;machinery.screw3.targetSpeed=0;
+  machinery.screw3.waterLevel=.18;
   if($("screwSpeed"))$("screwSpeed").value="0";
   if($("cisternFill"))$("cisternFill").style.width=Math.round(machinery.screw.waterLevel*100)+"%";
   modal.classList.remove("open"); $("pauseButton").textContent="II";
@@ -109,14 +116,28 @@ function loadLevel(index) {
   if(index===1){
     $("levelBrief").textContent="Timed dual-cistern trial: fill both upper cisterns to 55% before the 90-second limit.";
   }
+  if(index===2){
+    $("stageBadge").textContent="ADVANCED CHAMBER";
+    $("stageBadge").style.display="inline-block";
+    $("levelBrief").textContent="Advanced trial: coordinate all three flywheels and pumps to fill three upper cisterns.";
+  }
   if($("stageTimer")){
     $("stageTimer").hidden=!levels[index].timeLimit;
     $("stageTimer").classList.remove("danger");
   }
-  $("secondPumpControl").hidden=index!==1;
-  $("secondFlywheelControl").hidden=index!==1;
+  $("secondPumpControl").hidden=index<1;
+  $("secondFlywheelControl").hidden=index<1;
+  $("thirdFlywheelControl").hidden=index!==2;
+  $("thirdPumpControl").hidden=index!==2;
   if($("screw2Speed"))$("screw2Speed").value="0";
   if($("cisternFill2"))$("cisternFill2").style.width=Math.round(machinery.screw2.waterLevel*100)+"%";
+  if($("cisternFill3"))$("cisternFill3").style.width=Math.round(machinery.screw3.waterLevel*100)+"%";
+  if(machinery.screw3.speed>.35){
+    machinery.screw3.waterLevel=Math.min(1,machinery.screw3.waterLevel+machinery.screw3.speed*.008*dt);
+  }else if(machinery.screw3.speed<-.35){
+    machinery.screw3.waterLevel=Math.max(0,machinery.screw3.waterLevel+machinery.screw3.speed*.004*dt);
+  }
+  if($("cisternFill3"))$("cisternFill3").style.width=Math.round(machinery.screw3.waterLevel*100)+"%";
   $("objectiveBall").checked=false; $("objectiveCharge").checked=false; $("objectiveMoves").checked=false;
   document.querySelectorAll(".level-button").forEach((b,i)=>b.classList.toggle("active",i===index));
   updateHud();
@@ -144,7 +165,7 @@ function point(e) {
 canvas.addEventListener("pointerdown",e=>{
   if(state!=="playing")return;
   const p=point(e);
-  for(const name of ["flywheel","flywheel2","screw","screw2"]){
+  for(const name of ["flywheel","flywheel2","flywheel3","screw","screw2","screw3"]){
     const machine=machinery[name];
     if(Math.hypot(p.x-machine.x,p.y-machine.y)<=machine.r+12){
       machineryDrag={name,lastAngle:Math.atan2(p.y-machine.y,p.x-machine.x)};
@@ -209,7 +230,7 @@ canvas.addEventListener("pointercancel",()=>{drag=null;machineryDrag=null;canvas
 canvas.addEventListener("wheel",e=>{
   if(state!=="playing")return;
   const p=point(e);
-  for(const name of ["flywheel","flywheel2","screw","screw2"]){
+  for(const name of ["flywheel","flywheel2","flywheel3","screw","screw2","screw3"]){
     const machine=machinery[name];
     if(Math.hypot(p.x-machine.x,p.y-machine.y)<=machine.r+12){
       machine.speed+=e.deltaY>0?-.8:.8;
@@ -311,6 +332,15 @@ if($("flywheel2Speed")){
   });
 }
 
+if($("flywheel3Speed")){
+  $("flywheel3Speed").addEventListener("input",e=>{
+    machinery.flywheel3.targetSpeed=Number(e.target.value);
+  });
+  $("flywheel3Speed").addEventListener("change",e=>{
+    machinery.flywheel3.targetSpeed=Number(e.target.value);
+  });
+}
+
 if($("screwSpeed")){
   $("screwSpeed").addEventListener("input",e=>{
     machinery.screw.targetSpeed=Number(e.target.value);
@@ -329,6 +359,15 @@ if($("screw2Speed")){
   });
 }
 
+if($("screw3Speed")){
+  $("screw3Speed").addEventListener("input",e=>{
+    machinery.screw3.targetSpeed=Number(e.target.value);
+  });
+  $("screw3Speed").addEventListener("change",e=>{
+    machinery.screw3.targetSpeed=Number(e.target.value);
+  });
+}
+
 document.querySelectorAll(".machine-turn").forEach(button=>{
   const name=button.dataset.machine;
   const direction=Number(button.dataset.direction);
@@ -339,6 +378,9 @@ document.querySelectorAll(".machine-turn").forEach(button=>{
     }else if(name==="flywheel2"){
       machinery.flywheel2.targetSpeed=Math.max(-5,Math.min(5,machinery.flywheel2.targetSpeed+direction*1.5));
       if($("flywheel2Speed"))$("flywheel2Speed").value=machinery.flywheel2.targetSpeed;
+    }else if(name==="flywheel3"){
+      machinery.flywheel3.targetSpeed=Math.max(-5,Math.min(5,machinery.flywheel3.targetSpeed+direction*1.5));
+      if($("flywheel3Speed"))$("flywheel3Speed").value=machinery.flywheel3.targetSpeed;
     }else if(name==="screw"){
       machinery.screw.targetSpeed=Math.max(-5,Math.min(5,machinery.screw.targetSpeed+direction*1.5));
       machinery.screw.speed+=direction*.8;
@@ -347,6 +389,10 @@ document.querySelectorAll(".machine-turn").forEach(button=>{
       machinery.screw2.targetSpeed=Math.max(-5,Math.min(5,machinery.screw2.targetSpeed+direction*1.5));
       machinery.screw2.speed+=direction*.8;
       if($("screw2Speed"))$("screw2Speed").value=machinery.screw2.targetSpeed;
+    }else if(name==="screw3"){
+      machinery.screw3.targetSpeed=Math.max(-5,Math.min(5,machinery.screw3.targetSpeed+direction*1.5));
+      machinery.screw3.speed+=direction*.8;
+      if($("screw3Speed"))$("screw3Speed").value=machinery.screw3.targetSpeed;
     }
     button.classList.add("active");
   };
@@ -530,6 +576,11 @@ function update(dt){
   if(machinery.keys.r||machinery.keys.f){
     if($("flywheel2Speed"))$("flywheel2Speed").value=machinery.flywheel2.targetSpeed;
   }
+  if(machinery.keys.v)machinery.flywheel3.targetSpeed=Math.max(-5,machinery.flywheel3.targetSpeed-3*dt);
+  if(machinery.keys.b)machinery.flywheel3.targetSpeed=Math.min(5,machinery.flywheel3.targetSpeed+3*dt);
+  if(machinery.keys.v||machinery.keys.b){
+    if($("flywheel3Speed"))$("flywheel3Speed").value=machinery.flywheel3.targetSpeed;
+  }
   if(machinery.keys.a)machinery.screw.targetSpeed=Math.max(-5,machinery.screw.targetSpeed-3*dt);
   if(machinery.keys.d)machinery.screw.targetSpeed=Math.min(5,machinery.screw.targetSpeed+3*dt);
   if(machinery.keys.a||machinery.keys.d){
@@ -540,6 +591,11 @@ function update(dt){
   if(machinery.keys.x||machinery.keys.c){
     if($("screw2Speed"))$("screw2Speed").value=machinery.screw2.targetSpeed;
   }
+  if(machinery.keys.g)machinery.screw3.targetSpeed=Math.max(-5,machinery.screw3.targetSpeed-3*dt);
+  if(machinery.keys.h)machinery.screw3.targetSpeed=Math.min(5,machinery.screw3.targetSpeed+3*dt);
+  if(machinery.keys.g||machinery.keys.h){
+    if($("screw3Speed"))$("screw3Speed").value=machinery.screw3.targetSpeed;
+  }
   const flywheel=machinery.flywheel;
   flywheel.speed+=(flywheel.targetSpeed-flywheel.speed)*Math.min(1,dt*5);
   flywheel.speed=Math.max(-5,Math.min(5,flywheel.speed));
@@ -548,12 +604,17 @@ function update(dt){
   flywheel2.speed+=(flywheel2.targetSpeed-flywheel2.speed)*Math.min(1,dt*5);
   flywheel2.speed=Math.max(-5,Math.min(5,flywheel2.speed));
   flywheel2.angle+=flywheel2.speed*dt;
+  const flywheel3=machinery.flywheel3;
+  flywheel3.speed+=(flywheel3.targetSpeed-flywheel3.speed)*Math.min(1,dt*5);
+  flywheel3.speed=Math.max(-5,Math.min(5,flywheel3.speed));
+  flywheel3.angle+=flywheel3.speed*dt;
 
   const pumpLever=machinery.screw.targetSpeed;
   const pumpEngaged=Math.abs(pumpLever)>0.35;
   const pumpDirection=pumpLever>=0?1:-1;
   const shaftTorque=Math.abs(machinery.flywheel.speed);
   const shaftTorque2=Math.abs(machinery.flywheel2.speed);
+  const shaftTorque3=Math.abs(machinery.flywheel3.speed);
   machinery.screw.speed=pumpEngaged
     ?pumpDirection*Math.min(5,shaftTorque*.9)
     :0;
@@ -574,6 +635,21 @@ function update(dt){
   if($("flowStatus2")){
     $("flowStatus2").textContent=Math.abs(machinery.screw2.speed)>.35
       ?(machinery.screw2.speed>0?"FLOW FORWARD":"FLOW REVERSE")
+      :"FLOW IDLE";
+  }
+  const pump3Lever=machinery.screw3.targetSpeed;
+  const pump3Engaged=Math.abs(pump3Lever)>0.35;
+  const pump3Direction=pump3Lever>=0?1:-1;
+  machinery.screw3.speed=pump3Engaged
+    ?pump3Direction*Math.min(5,shaftTorque3*.9)
+    :0;
+  machinery.screw3.angle+=machinery.screw3.speed*dt;
+  machinery.screw3.targetSpeed=pump3Engaged
+    ?pump3Direction*Math.abs(pump3Lever)
+    :0;
+  if($("flowStatus3")){
+    $("flowStatus3").textContent=Math.abs(machinery.screw3.speed)>.35
+      ?(machinery.screw3.speed>0?"FLOW FORWARD":"FLOW REVERSE")
       :"FLOW IDLE";
   }
   if($("shaftStatus")){
@@ -642,7 +718,7 @@ function update(dt){
     burst(535,390,"#65b8d5",24);
     showBanner("BOTH CISTERNS FULL · BRIDGE UNLOCKED");
     setTimeout(showWin,700);
-  }else if(levelIndex===2&&screw.waterLevel>=.55&&!winShown){
+  }else if(levelIndex===2&&remainingTime>0&&screw.waterLevel>=.55&&machinery.screw2.waterLevel>=.55&&machinery.screw3.waterLevel>=.55&&!winShown){
     winShown=true;
     world.goal.active=true;
     setTimeout(showWin,700);
@@ -703,6 +779,8 @@ function showRetry(){
   state="retry";
   $("retryCistern1").textContent=Math.round(machinery.screw.waterLevel*100)+"%";
   $("retryCistern2").textContent=Math.round(machinery.screw2.waterLevel*100)+"%";
+  $("retryCistern3").textContent=Math.round(machinery.screw3.waterLevel*100)+"%";
+  $("retryCistern3Wrap").hidden=levelIndex!==2;
   retryModal.classList.add("open");
 }
 
@@ -780,7 +858,7 @@ function drawMachineControls(){
   ctx.fillStyle="#35413f";ctx.fillRect(flywheel.x-72,flywheel.y+64,144,26);
   ctx.fillStyle="#c4a66c";ctx.fillRect(flywheel.x-68,flywheel.y+68,136,6);
 
-  if(levelIndex===1){
+  if(levelIndex>=1){
     const flywheel2=machinery.flywheel2;
     ctx.save();
     ctx.translate(flywheel2.x,flywheel2.y);
@@ -798,6 +876,19 @@ function drawMachineControls(){
     ctx.restore();
     ctx.fillStyle="#35413f";ctx.fillRect(flywheel2.x-72,flywheel2.y+64,144,26);
     ctx.fillStyle="#c4a66c";ctx.fillRect(flywheel2.x-68,flywheel2.y+68,136,6);
+    if(levelIndex===2){
+      const flywheel3=machinery.flywheel3;
+      ctx.save();ctx.translate(flywheel3.x,flywheel3.y);
+      ctx.rotate(flywheel3.angle);
+      ctx.fillStyle="#4e5a57";ctx.strokeStyle="#26312f";ctx.lineWidth=7;
+      ctx.beginPath();ctx.arc(0,0,flywheel3.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#9da68f";ctx.beginPath();ctx.arc(0,0,32,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#c4a66c";ctx.lineWidth=8;
+      for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(50,0);ctx.stroke();}
+      ctx.fillStyle="#26312f";ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();ctx.restore();
+      ctx.fillStyle="#35413f";ctx.fillRect(flywheel3.x-72,flywheel3.y+64,144,26);
+      ctx.fillStyle="#c4a66c";ctx.fillRect(flywheel3.x-68,flywheel3.y+68,136,6);
+    }
   }
 
   const screw=machinery.screw;
@@ -865,7 +956,7 @@ function drawMachineControls(){
   ctx.strokeStyle="#26312f";ctx.lineWidth=5;
   ctx.strokeRect(748,390,150,58);
 
-  if(levelIndex===1){
+  if(levelIndex>=1){
     const screw2=machinery.screw2;
     ctx.save();
     ctx.translate(screw2.x,screw2.y);
@@ -896,6 +987,30 @@ function drawMachineControls(){
     ctx.fillRect(955,440-cisternHeight2,110,4);
     ctx.strokeStyle="#26312f";ctx.lineWidth=5;
     ctx.strokeRect(935,390,150,58);
+    if(levelIndex===2){
+      const screw3=machinery.screw3;
+      ctx.save();ctx.translate(screw3.x,screw3.y);ctx.rotate(-.58);
+      ctx.fillStyle="#61706c";ctx.strokeStyle="#2f3b39";ctx.lineWidth=6;
+      roundedRect(-132,-28,264,56,28);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#91a8a3";ctx.beginPath();ctx.ellipse(0,0,124,20,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#d6bd75";ctx.lineWidth=9;
+      for(let strand=0;strand<3;strand++){
+        ctx.beginPath();
+        for(let x=-116;x<=116;x+=4){
+          const phase=screw3.angle*1.7+x*.105+strand*Math.PI*2/3;
+          const y=Math.sin(phase)*20;
+          if(x===-116)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.fillStyle="#4b5855";ctx.fillRect(1020,390,150,58);
+      ctx.fillStyle="#7a8984";ctx.fillRect(1030,400,130,48);
+      const cisternHeight3=40*screw3.waterLevel;
+      ctx.fillStyle="#58aeb1";ctx.fillRect(1035,445-cisternHeight3,120,cisternHeight3);
+      ctx.fillStyle="rgba(218,249,244,.8)";ctx.fillRect(1040,440-cisternHeight3,110,4);
+      ctx.strokeStyle="#26312f";ctx.lineWidth=5;ctx.strokeRect(1020,390,150,58);
+    }
   }
 }
 function pipeFlowPoint(progress){
@@ -1038,6 +1153,17 @@ function drawIndustrialEnvironment(){
     ctx.strokeStyle="rgba(220,248,237,.75)";ctx.lineWidth=3;
     for(let x=115;x<320;x+=22){
       ctx.beginPath();ctx.moveTo(x,600);ctx.quadraticCurveTo(x+8,592,x+16,600);ctx.stroke();
+    }
+  }
+  if(levelIndex===2){
+    ctx.fillStyle="#257f82";
+    ctx.fillRect(105,590,220,20);ctx.fillRect(325,565,220,20);ctx.fillRect(545,590,220,20);
+    ctx.fillStyle="#58aeb1";
+    ctx.fillRect(105,590,220,8);ctx.fillRect(325,565,220,8);ctx.fillRect(545,590,220,8);
+    ctx.strokeStyle="rgba(220,248,237,.75)";ctx.lineWidth=3;
+    for(let x=115;x<755;x+=22){
+      const y=x<325?600:x<545?575:600;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+8,y-8,x+16,y);ctx.stroke();
     }
   }
   ctx.strokeStyle="rgba(220,248,237,.7)";

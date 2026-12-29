@@ -129,6 +129,24 @@
             <div class="cistern-status"><span>CISTERN II</span><b><i id="cisternFill2"></i></b></div>
             <div id="flowStatus2" class="flow-status">FLOW IDLE</div>
           </div>
+          <div id="thirdFlywheelControl" class="machine-control split-pump-control" hidden>
+            <span>FLYWHEEL III</span>
+            <div>
+              <button class="machine-turn" data-machine="flywheel3" data-direction="-1" type="button" aria-label="Rotate third flywheel counterclockwise">↶</button>
+              <button class="machine-turn" data-machine="flywheel3" data-direction="1" type="button" aria-label="Rotate third flywheel clockwise">↷</button>
+            </div>
+            <input id="flywheel3Speed" class="speed-slider" type="range" min="-5" max="5" step="0.1" value="0" aria-label="Third flywheel speed control">
+          </div>
+          <div id="thirdPumpControl" class="machine-control split-pump-control" hidden>
+            <span>SCREW PUMP III</span>
+            <div>
+              <button class="machine-turn" data-machine="screw3" data-direction="-1" type="button" aria-label="Reverse third screw pump">↶</button>
+              <button class="machine-turn" data-machine="screw3" data-direction="1" type="button" aria-label="Run third screw pump">↷</button>
+            </div>
+            <input id="screw3Speed" class="speed-slider" type="range" min="-5" max="5" step="0.1" value="0" aria-label="Third screw pump speed control">
+            <div class="cistern-status"><span>CISTERN III</span><b><i id="cisternFill3"></i></b></div>
+            <div id="flowStatus3" class="flow-status">FLOW IDLE</div>
+          </div>
         </div>
       </div>
     </section>
@@ -136,7 +154,7 @@
     <footer class="hint-bar">
       <span class="mouse-icon" aria-hidden="true"></span>
       <p><strong>DRAG</strong> components to solve the mechanism</p>
-      <p class="keyboard-hint"><strong>KEYS</strong> Q/E flywheel I · R/F flywheel II · A/D pump I · X/C pump II</p>
+      <p class="keyboard-hint"><strong>KEYS</strong> Q/E I · R/F II · V/B III · A/D pump I · X/C pump II · G/H pump III</p>
       <div class="legend">
         <span><i class="dot bronze"></i> CORE</span>
         <span><i class="dot blue"></i> DYNAMO</span>
@@ -163,8 +181,9 @@
           <div class="retry-meter">
             <div><span>CISTERN I</span><strong id="retryCistern1">0%</strong></div>
             <div><span>CISTERN II</span><strong id="retryCistern2">0%</strong></div>
+            <div id="retryCistern3Wrap"><span>CISTERN III</span><strong id="retryCistern3">0%</strong></div>
           </div>
-          <p>Coordinate both flywheels and pumps before the timer reaches zero.</p>
+          <p>Coordinate every flywheel and pump before the timer reaches zero.</p>
           <div class="retry-actions">
             <button id="retryButton" class="reset-button" type="button">RETRY CHAMBER</button>
             <button id="retryMenuButton" class="text-button" type="button">RETURN TO LEVELS</button>
