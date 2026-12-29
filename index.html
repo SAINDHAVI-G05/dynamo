@@ -108,6 +108,16 @@
             <div id="flowStatus" class="flow-status">FLOW IDLE</div>
             <div id="shaftStatus" class="shaft-status">SHAFT: WAITING FOR FLYWHEEL</div>
           </div>
+          <div id="secondPumpControl" class="machine-control split-pump-control" hidden>
+            <span>SCREW PUMP II</span>
+            <div>
+              <button class="machine-turn" data-machine="screw2" data-direction="-1" type="button" aria-label="Reverse second screw pump">↶</button>
+              <button class="machine-turn" data-machine="screw2" data-direction="1" type="button" aria-label="Run second screw pump">↷</button>
+            </div>
+            <input id="screw2Speed" class="speed-slider" type="range" min="-5" max="5" step="0.1" value="0" aria-label="Second screw pump speed control">
+            <div class="cistern-status"><span>CISTERN II</span><b><i id="cisternFill2"></i></b></div>
+            <div id="flowStatus2" class="flow-status">FLOW IDLE</div>
+          </div>
         </div>
       </div>
     </section>
@@ -115,7 +125,7 @@
     <footer class="hint-bar">
       <span class="mouse-icon" aria-hidden="true"></span>
       <p><strong>DRAG</strong> components to solve the mechanism</p>
-      <p class="keyboard-hint"><strong>KEYS</strong> Q/E flywheel · A/D screw pump</p>
+      <p class="keyboard-hint"><strong>KEYS</strong> Q/E flywheel · A/D pump I · X/C pump II</p>
       <div class="legend">
         <span><i class="dot bronze"></i> CORE</span>
         <span><i class="dot blue"></i> DYNAMO</span>

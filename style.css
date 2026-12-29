@@ -146,6 +146,7 @@ canvas { width:100%;height:100%;display:block;cursor:grab;touch-action:none; } c
   text-align:center;
   white-space:nowrap;
 }
+.split-pump-control[hidden] { display:none; }
 .hint-bar { display:flex;align-items:center;gap:12px;padding:0 22px;border-top:1px solid var(--line);background:rgba(247,242,231,.9);font-size:11px; }
 .hint-bar p { letter-spacing:.5px; } .hint-bar strong { margin-right:5px; }
 .keyboard-hint { margin-left:18px; color:#77745f; }
