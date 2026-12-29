@@ -9,6 +9,69 @@ const W = 1100, H = 650, G = 780;
 let levelIndex = 0, world, state = "playing", drag = null;
 let moveCount = 0, elapsed = 0, remainingTime = 0, lastTime = performance.now(), winShown = false, particles = [];
 let currentScore=0;
+let audioContext=null,audioMaster=null,musicNodes=[],soundEnabled=true,musicEnabled=true;
+const SAVE_KEY="dynamoArchimedesProgress";
+let progress={unlocked:1,completed:[],scores:{}};
+try{
+  const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||"{}");
+  progress.unlocked=Math.max(1,Math.min(3,Number(saved.unlocked)||1));
+  progress.completed=Array.isArray(saved.completed)?saved.completed.filter(i=>i>=0&&i<3):[];
+  progress.scores=saved.scores&&typeof saved.scores==="object"?saved.scores:{};
+}catch(_error){progress={unlocked:1,completed:[],scores:{}};}
+function saveProgress(){
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(progress));}catch(_error){}
+}
+function applyLevelLocks(){
+  document.querySelectorAll("[data-level]").forEach(button=>{
+    const index=Number(button.dataset.level);
+    const locked=index>=progress.unlocked;
+    button.classList.toggle("locked",locked);
+    button.disabled=locked;
+  });
+}
+function ensureAudio(){
+  if(audioContext)return;
+  const AudioCtor=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtor)return;
+  audioContext=new AudioCtor();
+  audioMaster=audioContext.createGain();
+  audioMaster.gain.value=.08;
+  audioMaster.connect(audioContext.destination);
+}
+function startMusic(){
+  ensureAudio();
+  if(!audioContext||!musicEnabled||musicNodes.length)return;
+  audioContext.resume();
+  const frequencies=[55,82.41,110];
+  for(const frequency of frequencies){
+    const oscillator=audioContext.createOscillator();
+    const gain=audioContext.createGain();
+    oscillator.type="sine";oscillator.frequency.value=frequency;
+    gain.gain.value=.018;
+    oscillator.connect(gain);gain.connect(audioMaster);
+    oscillator.start();musicNodes.push(oscillator,gain);
+  }
+}
+function stopMusic(){
+  for(const node of musicNodes){
+    try{node.stop?.();node.disconnect?.();}catch(_error){}
+  }
+  musicNodes=[];
+}
+function playSfx(kind){
+  if(!soundEnabled)return;
+  ensureAudio();
+  if(!audioContext)return;
+  audioContext.resume();
+  const oscillator=audioContext.createOscillator();
+  const gain=audioContext.createGain();
+  oscillator.type=kind==="win"?"triangle":"sine";
+  oscillator.frequency.value=kind==="win"?660:kind==="impact"?180:420;
+  gain.gain.setValueAtTime(.12,audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.22);
+  oscillator.connect(gain);gain.connect(audioMaster);
+  oscillator.start();oscillator.stop(audioContext.currentTime+.23);
+}
 const machinery = {
   flywheel:{x:705,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5,profile:{flow:.008,particle:.055,channel:.11}},
   flywheel2:{x:925,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5,profile:{flow:.006,particle:.045,channel:.09}},
@@ -62,7 +125,7 @@ const levels = [
     gates:[{x:635,y:320,w:18,h:100,openY:270}],
     boxes:[{x:80,y:370,w:58,h:58,label:"A"},{x:500,y:465,w:66,h:66,label:"B"},{x:180,y:580,w:50,h:50,label:"C"}],
     ball:{x:80,y:390,r:22}, pads:[{x:170,y:588,w:120,h:22,angle:-.48},{x:580,y:588,w:100,h:22,angle:-.25}],
-    timeLimit:75,
+    timeLimit:60,
     obstacles:[
       {x:300,y:575,w:62,h:28,baseX:300,baseY:575,axis:"x",range:145,speed:1.6},
       {x:715,y:470,w:38,h:38,baseX:715,baseY:470,axis:"y",range:92,speed:1.45},
@@ -87,6 +150,7 @@ function makeWorld(l) {
 }
 
 function loadLevel(index) {
+  if(index>progress.unlocked-1)index=progress.unlocked-1;
   levelIndex=index; world=makeWorld(levels[index]);
   state="playing"; drag=null; moveCount=0; elapsed=0; winShown=false; particles=[];currentScore=0;
   remainingTime=levels[index].timeLimit||0;
@@ -137,6 +201,7 @@ function loadLevel(index) {
   $("objectiveBall").checked=false; $("objectiveCharge").checked=false; $("objectiveMoves").checked=false;
   document.querySelectorAll(".level-button").forEach((b,i)=>b.classList.toggle("active",i===index));
   updateHud();
+  applyLevelLocks();
 }
 
 function updateHud() {
@@ -146,6 +211,22 @@ function updateHud() {
   $("objectiveCharge").checked=percent===100;
   $("objectiveMoves").checked=moveCount<=levels[levelIndex].moveLimit;
   $("objectiveBall").checked=world.goal.active;
+  const cisterns=[machinery.screw.waterLevel,machinery.screw2.waterLevel,levelIndex===2?machinery.screw3.waterLevel:0];
+  const activeCount=[machinery.screw,machinery.screw2,levelIndex===2?machinery.screw3:null].filter(p=>p&&Math.abs(p.speed)>.35).length;
+  const targetCount=levelIndex===0?1:levelIndex===1?2:3;
+  const reached=[machinery.screw.waterLevel>=.55,levelIndex>0&&machinery.screw2.waterLevel>=.55,levelIndex===2&&machinery.screw3.waterLevel>=.55].filter(Boolean).length;
+  const water=Math.round(cisterns.slice(0,targetCount).reduce((sum,value)=>sum+value,0)/targetCount*100);
+  if($("hudScore"))$("hudScore").textContent=currentScore.toLocaleString();
+  if($("hudTime")){
+    if(remainingTime>0){const m=Math.floor(remainingTime/60),s=Math.ceil(remainingTime%60);$("hudTime").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");}
+    else $("hudTime").textContent=levelIndex===0?"FREE":"00:00";
+  }
+  if($("hudWater"))$("hudWater").textContent=water+"%";
+  if($("hudPumps"))$("hudPumps").textContent=activeCount+"/"+targetCount;
+  if($("hudTargets"))$("hudTargets").textContent=reached+"/"+targetCount;
+  if(state==="playing"){
+    currentScore=Math.max(100,1000-(moveCount*75)-Math.round(elapsed*8)+(world.dynamos.filter(d=>d.active).length*100));
+  }
 }
 
 function showBanner(text) {
@@ -191,18 +272,33 @@ canvas.addEventListener("pointermove",e=>{
     }else if(machine===machinery.flywheel2){
       machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
       if($("flywheel2Speed"))$("flywheel2Speed").value=machine.targetSpeed;
-    }else if(machine===machinery.flywheel2){
+    }else if(machine===machinery.flywheel3){
       machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
-      if($("flywheel2Speed"))$("flywheel2Speed").value=machine.targetSpeed;
+      if($("flywheel3Speed"))$("flywheel3Speed").value=machine.targetSpeed;
     }else if(machine===machinery.screw){
       machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
       if($("screwSpeed"))$("screwSpeed").value=machine.targetSpeed;
     }else if(machine===machinery.screw2){
       machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
       if($("screw2Speed"))$("screw2Speed").value=machine.targetSpeed;
-    }else{
+    }else if(machine===machinery.screw3){
+      machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
+      if($("screw3Speed"))$("screw3Speed").value=machine.targetSpeed;
+    }else if(machine===machinery.flywheel2){
+      machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
+      if($("flywheel2Speed"))$("flywheel2Speed").value=machine.targetSpeed;
+    }else if(machine===machinery.flywheel3){
+      machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
+      if($("flywheel3Speed"))$("flywheel3Speed").value=machine.targetSpeed;
+    }else if(machine===machinery.screw){
       machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
       if($("screwSpeed"))$("screwSpeed").value=machine.targetSpeed;
+    }else if(machine===machinery.screw2){
+      machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
+      if($("screw2Speed"))$("screw2Speed").value=machine.targetSpeed;
+    }else if(machine===machinery.screw3){
+      machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
+      if($("screw3Speed"))$("screw3Speed").value=machine.targetSpeed;
     }
     machineryDrag.lastAngle=angle;
     return;
@@ -277,6 +373,7 @@ function beginSelectedLevel(){
   homeScreen.classList.add("hidden");
   state="playing";
   $("pauseButton").textContent="II";
+  startMusic();
 }
 
 $("playButton").onclick=beginSelectedLevel;
@@ -295,7 +392,30 @@ $("settingsToMenu").onclick=()=>{
 };
 $("motionToggle").onchange=e=>{
   document.documentElement.classList.toggle("reduce-motion",!e.target.checked);
+  try{localStorage.setItem("dynamoMotion",e.target.checked?"1":"0");}catch(_error){}
 };
+const savedMotion=localStorage.getItem("dynamoMotion");
+if(savedMotion==="0"&&$("motionToggle")){
+  $("motionToggle").checked=false;
+  document.documentElement.classList.add("reduce-motion");
+}
+if($("soundToggle")){
+  $("soundToggle").onchange=e=>{
+    soundEnabled=e.target.checked;
+    try{localStorage.setItem("dynamoSound",soundEnabled?"1":"0");}catch(_error){}
+  };
+  soundEnabled=localStorage.getItem("dynamoSound")!== "0";
+  $("soundToggle").checked=soundEnabled;
+}
+if($("musicToggle")){
+  $("musicToggle").onchange=e=>{
+    musicEnabled=e.target.checked;
+    try{localStorage.setItem("dynamoMusic",musicEnabled?"1":"0");}catch(_error){}
+    if(musicEnabled)startMusic();else stopMusic();
+  };
+  musicEnabled=localStorage.getItem("dynamoMusic")!== "0";
+  $("musicToggle").checked=musicEnabled;
+}
 
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){
@@ -458,6 +578,7 @@ function updatePlate(p){
 }
 
 function burst(x,y,color,count=14){
+  playSfx("impact");
   for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=30+Math.random()*100;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4+Math.random()*.5,color});}
 }
 
@@ -795,6 +916,7 @@ function update(dt){
 function showRetry(){
   if(state==="retry")return;
   state="retry";
+  playSfx("impact");
   $("retryCistern1").textContent=Math.round(machinery.screw.waterLevel*100)+"%";
   $("retryCistern2").textContent=Math.round(machinery.screw2.waterLevel*100)+"%";
   $("retryCistern3").textContent=Math.round(machinery.screw3.waterLevel*100)+"%";
@@ -804,6 +926,7 @@ function showRetry(){
 
 function showWin(){
   if(state==="won")return;state="won";
+  playSfx("win");
   const stars=moveCount<=levels[levelIndex].moveLimit?3:moveCount<=levels[levelIndex].moveLimit+2?2:1;
   const cisternPercent=Math.round(machinery.screw.waterLevel*100);
   currentScore=Math.max(100,1000-(moveCount*75)-Math.round(elapsed*8)+(stars*150));
@@ -814,6 +937,11 @@ function showWin(){
   $("winTime").textContent=Math.round(elapsed)+"s";
   $("nextButton").textContent=levelIndex===levels.length-1?"RETURN TO CHAMBER 01 →":"NEXT CHAMBER →";
   document.querySelectorAll("#stars span").forEach((s,i)=>s.classList.toggle("off",i>=stars));
+  if(!progress.completed.includes(levelIndex))progress.completed.push(levelIndex);
+  progress.unlocked=Math.max(progress.unlocked,Math.min(3,levelIndex+2));
+  progress.scores[String(levelIndex)]=Math.max(Number(progress.scores[String(levelIndex)]||0),currentScore);
+  saveProgress();
+  applyLevelLocks();
   modal.classList.add("open");
 }
 

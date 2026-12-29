@@ -154,6 +154,38 @@ canvas { width:100%;height:100%;display:block;cursor:grab;touch-action:none; } c
   letter-spacing:.7px;
   text-align:center;
 }
+.dynamic-hud {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:5px;
+  margin-top:10px;
+}
+.dynamic-hud div {
+  min-height:42px;
+  padding:6px 7px;
+  border:1px solid #c1baaa;
+  background:rgba(247,242,231,.58);
+}
+.dynamic-hud span {
+  display:block;
+  color:#777162;
+  font-size:7px;
+  letter-spacing:1px;
+}
+.dynamic-hud strong {
+  display:block;
+  margin-top:3px;
+  color:#4f5a55;
+  font-family:Georgia,serif;
+  font-size:14px;
+}
+.dynamic-hud .hud-targets { grid-column:1/-1; }
+.locked {
+  opacity:.42;
+  filter:grayscale(.7);
+  cursor:not-allowed !important;
+  pointer-events:none;
+}
 .stage-timer {
   display:flex;
   justify-content:space-between;

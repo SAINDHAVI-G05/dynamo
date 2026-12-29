@@ -84,6 +84,13 @@
           <div class="meter-head"><span>DYNAMO CHARGE</span><strong id="chargeText">0%</strong></div>
           <div class="meter-track"><div id="chargeFill"></div></div>
         </div>
+        <div id="dynamicHud" class="dynamic-hud">
+          <div><span>SCORE</span><strong id="hudScore">0</strong></div>
+          <div><span>TIME</span><strong id="hudTime">--:--</strong></div>
+          <div><span>WATER</span><strong id="hudWater">0%</strong></div>
+          <div><span>PUMPS</span><strong id="hudPumps">0/3</strong></div>
+          <div class="hud-targets"><span>TARGETS</span><strong id="hudTargets">0/1</strong></div>
+        </div>
         <div id="stageTimer" class="stage-timer" hidden>
           <span>TIME LIMIT</span><strong id="timerText">01:30</strong>
         </div>
@@ -166,6 +173,23 @@
     </footer>
   </main>
 
+  <div id="retryModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="retryTitle">
+    <div class="modal-card retry-card">
+      <p class="eyebrow">CHAMBER CLOCK EXPIRED</p>
+      <h2 id="retryTitle">The cisterns did not fill</h2>
+      <div class="retry-meter">
+        <div><span>CISTERN I</span><strong id="retryCistern1">0%</strong></div>
+        <div><span>CISTERN II</span><strong id="retryCistern2">0%</strong></div>
+        <div id="retryCistern3Wrap"><span>CISTERN III</span><strong id="retryCistern3">0%</strong></div>
+      </div>
+      <p>Coordinate every flywheel and pump before the timer reaches zero.</p>
+      <div class="retry-actions">
+        <button id="retryButton" class="reset-button" type="button">RETRY CHAMBER</button>
+        <button id="retryMenuButton" class="text-button" type="button">RETURN TO LEVELS</button>
+      </div>
+    </div>
+  </div>
+
   <div id="winModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
     <div class="modal-card">
       <p class="eyebrow">MECHANISM COMPLETE</p>
@@ -176,26 +200,10 @@
         <div><span>CISTERN</span><strong id="winCistern">0%</strong></div>
         <div><span>TIME</span><strong id="winTime">0s</strong></div>
       </div>
-
-      <div id="retryModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="retryTitle">
-        <div class="modal-card retry-card">
-          <p class="eyebrow">CHAMBER CLOCK EXPIRED</p>
-          <h2 id="retryTitle">The cisterns did not fill</h2>
-          <div class="retry-meter">
-            <div><span>CISTERN I</span><strong id="retryCistern1">0%</strong></div>
-            <div><span>CISTERN II</span><strong id="retryCistern2">0%</strong></div>
-            <div id="retryCistern3Wrap"><span>CISTERN III</span><strong id="retryCistern3">0%</strong></div>
-          </div>
-          <p>Coordinate every flywheel and pump before the timer reaches zero.</p>
-          <div class="retry-actions">
-            <button id="retryButton" class="reset-button" type="button">RETRY CHAMBER</button>
-            <button id="retryMenuButton" class="text-button" type="button">RETURN TO LEVELS</button>
-          </div>
-        </div>
-      </div>
       <p id="winDetail"></p>
       <button id="nextButton" class="reset-button" type="button">NEXT CHAMBER →</button>
     </div>
+  </div>
 
     <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="settings-card">
@@ -203,6 +211,7 @@
         <p class="eyebrow">CHRONO WORKSHOP</p>
         <h2 id="settingsTitle">Settings</h2>
         <label class="setting-row"><span><strong>Sound effects</strong><small>Mechanical feedback</small></span><input id="soundToggle" type="checkbox" checked></label>
+        <label class="setting-row"><span><strong>Background music</strong><small>Industrial ambience</small></span><input id="musicToggle" type="checkbox" checked></label>
         <label class="setting-row"><span><strong>Motion</strong><small>Ambient machine movement</small></span><input id="motionToggle" type="checkbox" checked></label>
         <button id="settingsToMenu" class="reset-button" type="button">RETURN TO TITLE</button>
       </div>
@@ -218,7 +227,6 @@
         <button id="guidePlay" class="reset-button" type="button">BEGIN EXPERIMENT</button>
       </div>
     </div>
-  </div>
   <script src="game.js"></script>
 </body>
 </html>
