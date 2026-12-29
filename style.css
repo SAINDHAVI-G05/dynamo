@@ -115,6 +115,14 @@ canvas { width:100%;height:100%;display:block;cursor:grab; } canvas.dragging { c
 .guide-diagram { height:90px;border-top:1px solid #d1cbba;border-bottom:1px solid #d1cbba;margin:20px 0;display:flex;align-items:center;justify-content:center;gap:18px }.guide-diagram b{color:#aaa38f}.guide-core,.guide-dynamo,.guide-vault{display:block}.guide-core{width:28px;height:28px;border-radius:50%;background:var(--bronze)}.guide-dynamo{width:36px;height:36px;border-radius:50%;border:5px solid var(--blue)}.guide-vault{width:40px;height:28px;background:#777b69;border:6px solid #42483e }
  #settingsModal, #guideModal { z-index:30 }
 .reduce-motion * { transition:none !important; animation:none !important }
+@keyframes homeRise {
+  from { opacity:0; transform:translateY(18px); }
+  to { opacity:1; transform:translateY(0); }
+}
+.home-brand { animation:homeRise .7s ease-out both; }
+.home-instructions { animation:homeRise .7s .12s ease-out both; }
+.home-center { animation:homeRise .7s .18s ease-out both; }
+.home-levels { animation:homeRise .7s .24s ease-out both; }
 
 @media (max-width:1050px),(max-height:720px) {
   .home-screen { grid-template-rows:32% 1fr 48px }.home-brand{padding-bottom:10px}.home-emblem{width:58px;height:58px}.emblem-ring{width:44px;height:44px}.home-brand h1{font-size:42px}.home-content{width:calc(100% - 50px);grid-template-columns:220px 230px 280px;gap:20px}.play-button{width:180px;height:180px}.home-level-card{height:62px}.home-instructions{padding-left:14px}

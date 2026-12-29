@@ -145,8 +145,8 @@ $("guidePlay").onclick=()=>{
   $("guideModal").classList.remove("open");
   beginSelectedLevel();
 };
-$("instructionsButton").onclick=()=>$("guideModal").classList.add("open");
-$("closeGuide").onclick=()=>$("guideModal").classList.remove("open");
+if ($("instructionsButton")) $("instructionsButton").onclick=()=>$("guideModal").classList.add("open");
+if ($("closeGuide")) $("closeGuide").onclick=()=>$("guideModal").classList.remove("open");
 $("homeSettingsButton").onclick=()=>$("settingsModal").classList.add("open");
 $("closeSettings").onclick=()=>$("settingsModal").classList.remove("open");
 $("settingsToMenu").onclick=()=>{
@@ -157,6 +157,14 @@ $("settingsToMenu").onclick=()=>{
 $("motionToggle").onchange=e=>{
   document.documentElement.classList.toggle("reduce-motion",!e.target.checked);
 };
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){
+    $("settingsModal").classList.remove("open");
+    $("guideModal").classList.remove("open");
+  }
+  if(e.key==="Enter" && state==="menu") beginSelectedLevel();
+});
 
 function aabb(body,r){return body.x+body.w/2>r.x&&body.x-body.w/2<r.x+r.w&&body.y+body.h/2>r.y&&body.y-body.h/2<r.y+r.h;}
 function circleRect(c,r){
