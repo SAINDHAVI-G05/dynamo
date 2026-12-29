@@ -9,7 +9,7 @@ const W = 1100, H = 650, G = 780;
 let levelIndex = 0, world, state = "playing", drag = null;
 let moveCount = 0, elapsed = 0, lastTime = performance.now(), winShown = false, particles = [];
 const machinery = {
-  flywheel:{x:705,y:540,r:58,angle:0,speed:0},
+  flywheel:{x:705,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5},
   screw:{x:610,y:530,r:52,angle:0,speed:0},
   keys:{}
 };
@@ -64,6 +64,8 @@ function loadLevel(index) {
   levelIndex=index; world=makeWorld(levels[index]);
   state="playing"; drag=null; moveCount=0; elapsed=0; winShown=false; particles=[];
   machinery.flywheel.angle=0;machinery.flywheel.speed=0;
+  machinery.flywheel.targetSpeed=0;
+  if($("flywheelSpeed")) $("flywheelSpeed").value="0";
   machinery.screw.angle=0;machinery.screw.speed=0;
   modal.classList.remove("open"); $("pauseButton").textContent="II";
   $("levelName").textContent=levels[index].name;
@@ -119,6 +121,10 @@ canvas.addEventListener("pointermove",e=>{
     if(delta>Math.PI)delta-=Math.PI*2;
     if(delta<-Math.PI)delta+=Math.PI*2;
     machine.speed+=delta*14;
+    if(machine===machinery.flywheel){
+      machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
+      if($("flywheelSpeed")) $("flywheelSpeed").value=machine.targetSpeed;
+    }
     machineryDrag.lastAngle=angle;
     return;
   }
@@ -145,6 +151,10 @@ canvas.addEventListener("wheel",e=>{
     const machine=machinery[name];
     if(Math.hypot(p.x-machine.x,p.y-machine.y)<=machine.r+12){
       machine.speed+=e.deltaY>0?-.8:.8;
+      if(machine===machinery.flywheel){
+        machine.targetSpeed=Math.max(-5,Math.min(5,machine.speed));
+        if($("flywheelSpeed")) $("flywheelSpeed").value=machine.targetSpeed;
+      }
       e.preventDefault();
       break;
     }
@@ -213,12 +223,29 @@ document.addEventListener("keyup",e=>{
   machinery.keys[e.key.toLowerCase()]=false;
 });
 
+if($("flywheelSpeed")){
+  $("flywheelSpeed").addEventListener("input",e=>{
+    machinery.flywheel.targetSpeed=Number(e.target.value);
+  });
+  $("flywheelSpeed").addEventListener("change",e=>{
+    machinery.flywheel.targetSpeed=Number(e.target.value);
+  });
+}
+
 document.querySelectorAll(".machine-turn").forEach(button=>{
   const name=button.dataset.machine;
   const direction=Number(button.dataset.direction);
-  const engage=()=>{machinery[name].speed+=direction*4;button.classList.add("active");};
+  const engage=()=>{
+    if(name==="flywheel"){
+      machinery.flywheel.targetSpeed=Math.max(-5,Math.min(5,machinery.flywheel.targetSpeed+direction*1.5));
+      if($("flywheelSpeed")) $("flywheelSpeed").value=machinery.flywheel.targetSpeed;
+    }else{
+      machinery[name].speed+=direction*4;
+    }
+    button.classList.add("active");
+  };
   const release=()=>button.classList.remove("active");
-  button.addEventListener("pointerdown",e=>{e.preventPointerDefault;engage();button.setPointerCapture(e.pointerId);});
+  button.addEventListener("pointerdown",e=>{e.preventDefault();engage();button.setPointerCapture(e.pointerId);});
   button.addEventListener("pointermove",e=>{
     if(button.hasPointerCapture(e.pointerId)) machinery[name].speed+=direction*.35;
   });
@@ -293,15 +320,27 @@ function resetBall(){
 
 function update(dt){
   elapsed+=dt;const c=world.ball;
-  if(machinery.keys.q)machinery.flywheel.speed-=3*dt;
-  if(machinery.keys.e)machinery.flywheel.speed+=3*dt;
+  if(machinery.keys.q){
+    machinery.flywheel.targetSpeed=Math.max(-5,machinery.flywheel.targetSpeed-3*dt);
+  }
+  if(machinery.keys.e){
+    machinery.flywheel.targetSpeed=Math.min(5,machinery.flywheel.targetSpeed+3*dt);
+  }
+  if(machinery.keys.q||machinery.keys.e){
+    if($("flywheelSpeed")) $("flywheelSpeed").value=machinery.flywheel.targetSpeed;
+  }
   if(machinery.keys.a)machinery.screw.speed-=3*dt;
   if(machinery.keys.d)machinery.screw.speed+=3*dt;
   for(const name of ["flywheel","screw"]){
     const machine=machinery[name];
-    machine.speed=Math.max(-8,Math.min(8,machine.speed));
+    if(name==="flywheel"){
+      machine.speed+=(machine.targetSpeed-machine.speed)*Math.min(1,dt*5);
+      machine.speed=Math.max(-5,Math.min(5,machine.speed));
+    }else{
+      machine.speed=Math.max(-8,Math.min(8,machine.speed));
+      machine.speed*=Math.pow(.985,dt*60);
+    }
     machine.angle+=machine.speed*dt;
-    machine.speed*=Math.pow(.985,dt*60);
   }
   if(drag!==c){c.vy+=G*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.vx*=.995;}
   for(const b of world.boxes){
@@ -387,6 +426,10 @@ function drawMachineControls(){
   const flywheel=machinery.flywheel;
   ctx.save();
   ctx.translate(flywheel.x,flywheel.y);
+  if(Math.abs(flywheel.speed)>0.08){
+    ctx.shadowColor="rgba(196,166,108,.85)";
+    ctx.shadowBlur=10+Math.abs(flywheel.speed)*2;
+  }
   ctx.rotate(flywheel.angle);
   ctx.fillStyle="#4e5a57";
   ctx.strokeStyle="#26312f";
