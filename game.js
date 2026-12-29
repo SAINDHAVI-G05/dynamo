@@ -356,10 +356,8 @@ function collideWaterParticles(dt,pumpDirection){
       const point=list===pipeParticles
         ? pipeFlowPoint(particle.progress)
         : channelFlowPoint(particle.progress);
-      particle.x=point.x;
-      particle.y=point.y;
-      particle.vx=pumpDirection*(list===pipeParticles?120:90);
-      particle.vy=0;
+      if(particle.x===undefined)particle.x=point.x;
+      if(particle.y===undefined)particle.y=point.y;
       particle.cooldown=Math.max(0,(particle.cooldown||0)-dt);
       let hit=false;
       if(particle.cooldown>0)continue;
@@ -369,6 +367,8 @@ function collideWaterParticles(dt,pumpDirection){
           hit=true;
           particle.progress-=pumpDirection*.035;
           particle.vx=-particle.vx*.25;
+          particle.vy=-Math.abs(particle.vy)*.18-(Math.random()*20);
+          particle.angularVelocity+=pumpDirection*(1+Math.random()*2);
           break;
         }
       }
@@ -441,8 +441,14 @@ function update(dt){
   if(pumpActive){
     const flowCount=pipeParticles.length;
     const wanted=12+Math.round(Math.abs(screw.speed)*2);
-    if(flowCount<wanted)pipeParticles.push({progress:Math.random(),size:2+Math.random()*3,phase:Math.random()*6.28});
-    if(channelParticles.length<wanted)channelParticles.push({progress:Math.random(),size:2+Math.random()*2.5,phase:Math.random()*6.28});
+    if(flowCount<wanted){
+      const particle={progress:Math.random(),size:2+Math.random()*3,phase:Math.random()*6.28};
+      initializeWaterParticle(particle,true);pipeParticles.push(particle);
+    }
+    if(channelParticles.length<wanted){
+      const particle={progress:Math.random(),size:2+Math.random()*2.5,phase:Math.random()*6.28};
+      initializeWaterParticle(particle,false);channelParticles.push(particle);
+    }
   }else if(pipeParticles.length){
     pipeParticles.length=Math.max(0,pipeParticles.length-2);
   }
@@ -458,6 +464,7 @@ function update(dt){
     if(particle.progress>1.08)particle.progress=-.08;
     if(particle.progress<-.08)particle.progress=1.08;
   }
+  updateWaterPhysics(dt,pumpDirection,pumpActive);
   collideWaterParticles(dt,pumpDirection);
   if(screw.speed>.35){
     screw.waterLevel=Math.min(1,screw.waterLevel+screw.speed*.008*dt);
@@ -674,6 +681,56 @@ function channelFlowPoint(progress){
   progress=Math.max(0,Math.min(1,progress));
   return{x:38+Math.sin(progress*Math.PI*3)*10,y:608-progress*350};
 }
+function initializeWaterParticle(particle,isPipe){
+  const point=isPipe?pipeFlowPoint(particle.progress):channelFlowPoint(particle.progress);
+  particle.x=point.x;
+  particle.y=point.y;
+  particle.vx=0;
+  particle.vy=0;
+  particle.angularVelocity=(Math.random()-.5)*3;
+  particle.angle=Math.random()*Math.PI*2;
+  particle.cooldown=0;
+}
+function updateWaterPhysics(dt,pumpDirection,pumpActive){
+  const pumpStrength=pumpActive?Math.abs(machinery.screw.speed):0;
+  for(const particle of pipeParticles){
+    if(particle.vx===undefined||particle.x===undefined)initializeWaterParticle(particle,true);
+    const point=pipeFlowPoint(particle.progress);
+    const ahead=pipeFlowPoint(Math.max(0,Math.min(1,particle.progress+pumpDirection*.01)));
+    const dx=ahead.x-point.x,dy=ahead.y-point.y;
+    const length=Math.hypot(dx,dy)||1;
+    const pumpSpeed=45+pumpStrength*22;
+    const targetVx=pumpActive?dx/length*pumpSpeed*pumpDirection:particle.vx*.94;
+    const targetVy=pumpActive?dy/length*pumpSpeed*pumpDirection:particle.vy;
+    particle.vx+=(targetVx-particle.vx)*Math.min(1,dt*4.5);
+    particle.vy+=(targetVy-particle.vy)*Math.min(1,dt*4.5);
+    particle.vy+=58*dt;
+    particle.vx*=Math.pow(.992,dt*60);
+    particle.vy*=Math.pow(.996,dt*60);
+    particle.x+=particle.vx*dt;
+    particle.y+=particle.vy*dt;
+    particle.angle+=particle.angularVelocity*dt;
+  }
+
+  for(const particle of channelParticles){
+    if(particle.vx===undefined||particle.x===undefined)initializeWaterParticle(particle,false);
+    const point=channelFlowPoint(particle.progress);
+    const ahead=channelFlowPoint(Math.max(0,Math.min(1,particle.progress+pumpDirection*.01)));
+    const dx=ahead.x-point.x,dy=ahead.y-point.y;
+    const length=Math.hypot(dx,dy)||1;
+    const pumpSpeed=28+pumpStrength*14;
+    const targetVx=pumpActive?dx/length*pumpSpeed*pumpDirection:particle.vx*.92;
+    const targetVy=pumpActive?dy/length*pumpSpeed*pumpDirection:particle.vy;
+    particle.vx+=(targetVx-particle.vx)*Math.min(1,dt*3.8);
+    particle.vy+=(targetVy-particle.vy)*Math.min(1,dt*3.8);
+    particle.vy+=70*dt;
+    particle.vx*=Math.pow(.991,dt*60);
+    particle.vy*=Math.pow(.995,dt*60);
+    particle.x+=particle.vx*dt;
+    particle.y+=particle.vy*dt;
+    particle.angle+=particle.angularVelocity*dt;
+  }
+}
 function drawWaterFlow(){
   ctx.save();
   ctx.fillStyle="#d9fbf6";
@@ -681,20 +738,26 @@ function drawWaterFlow(){
   ctx.shadowBlur=5;
   for(const particle of pipeParticles){
     if(particle.progress<0||particle.progress>1)continue;
-    const point=pipeFlowPoint(particle.progress);
     ctx.globalAlpha=.72;
+    ctx.save();
+    ctx.translate(particle.x,particle.y);
+    ctx.rotate(particle.angle||0);
     ctx.beginPath();
-    ctx.arc(point.x,point.y,particle.size,0,Math.PI*2);
+    ctx.arc(0,0,particle.size,0,Math.PI*2);
     ctx.fill();
+    ctx.restore();
   }
   ctx.shadowBlur=3;
   for(const particle of channelParticles){
     if(particle.progress<0||particle.progress>1)continue;
-    const point=channelFlowPoint(particle.progress);
     ctx.globalAlpha=.65;
+    ctx.save();
+    ctx.translate(particle.x,particle.y);
+    ctx.rotate(particle.angle||0);
     ctx.beginPath();
-    ctx.ellipse(point.x,point.y,particle.size*1.7,particle.size*.75,0,0,Math.PI*2);
+    ctx.ellipse(0,0,particle.size*1.7,particle.size*.75,0,0,Math.PI*2);
     ctx.fill();
+    ctx.restore();
   }
   ctx.restore();
 
