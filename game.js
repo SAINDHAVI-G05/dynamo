@@ -436,9 +436,30 @@ function update(dt){
   if(machinery.keys.a||machinery.keys.d){
     if($("screwSpeed"))$("screwSpeed").value=machinery.screw.targetSpeed;
   }
+  const flywheel=machinery.flywheel;
+  flywheel.speed+=(flywheel.targetSpeed-flywheel.speed)*Math.min(1,dt*5);
+  flywheel.speed=Math.max(-5,Math.min(5,flywheel.speed));
+  flywheel.angle+=flywheel.speed*dt;
+
+  const pumpLever=machinery.screw.targetSpeed;
+  const pumpEngaged=Math.abs(pumpLever)>0.35;
+  const pumpDirection=pumpLever>=0?1:-1;
+  const shaftTorque=Math.abs(machinery.flywheel.speed);
+  machinery.screw.speed=pumpEngaged
+    ?pumpDirection*Math.min(5,shaftTorque*.9)
+    :0;
+  machinery.screw.angle+=machinery.screw.speed*dt;
+  machinery.screw.targetSpeed=pumpEngaged
+    ?pumpDirection*Math.abs(pumpLever)
+    :0;
+  if($("shaftStatus")){
+    if(!pumpEngaged) $("shaftStatus").textContent="SHAFT: PUMP DISENGAGED";
+    else if(shaftTorque<.35) $("shaftStatus").textContent="SHAFT: ROTATE FLYWHEEL";
+    else $("shaftStatus").textContent="SHAFT: "+Math.round(shaftTorque*20)+"% TORQUE";
+  }
+
   const screw=machinery.screw;
   const pumpActive=Math.abs(screw.speed)>.35;
-  const pumpDirection=screw.speed>=0?1:-1;
   if($("flowStatus")){
     $("flowStatus").textContent=pumpActive?(pumpDirection>0?"FLOW FORWARD":"FLOW REVERSE"):"FLOW IDLE";
     $("flowStatus").style.color=pumpActive?(pumpDirection>0?"#347f82":"#a94a3d"):"#777162";
@@ -494,17 +515,6 @@ function update(dt){
   for(const drop of screwDrops){
     drop.progress+=drop.speed*dt;
     if(drop.progress>1.08)drop.progress=-.08;
-  }
-  for(const name of ["flywheel","screw"]){
-    const machine=machinery[name];
-    if(name==="flywheel"){
-      machine.speed+=(machine.targetSpeed-machine.speed)*Math.min(1,dt*5);
-      machine.speed=Math.max(-5,Math.min(5,machine.speed));
-    }else{
-      machine.speed+=(machine.targetSpeed-machine.speed)*Math.min(1,dt*4);
-      machine.speed=Math.max(-5,Math.min(5,machine.speed));
-    }
-    machine.angle+=machine.speed*dt;
   }
   if(drag!==c){c.vy+=G*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.vx*=.995;}
   for(const b of world.boxes){
