@@ -87,12 +87,29 @@
       <div class="canvas-wrap">
         <canvas id="gameCanvas" width="1100" height="650" aria-label="Dynamo Archimedes puzzle board"></canvas>
         <div id="statusBanner" class="status-banner"></div>
+        <div class="machine-controls" aria-label="Machine controls">
+          <div class="machine-control">
+            <span>FLYWHEEL</span>
+            <div>
+              <button class="machine-turn" data-machine="flywheel" data-direction="-1" type="button" aria-label="Rotate flywheel counterclockwise">↶</button>
+              <button class="machine-turn" data-machine="flywheel" data-direction="1" type="button" aria-label="Rotate flywheel clockwise">↷</button>
+            </div>
+          </div>
+          <div class="machine-control">
+            <span>SCREW PUMP</span>
+            <div>
+              <button class="machine-turn" data-machine="screw" data-direction="-1" type="button" aria-label="Reverse screw pump">↶</button>
+              <button class="machine-turn" data-machine="screw" data-direction="1" type="button" aria-label="Run screw pump">↷</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
     <footer class="hint-bar">
       <span class="mouse-icon" aria-hidden="true"></span>
       <p><strong>DRAG</strong> components to solve the mechanism</p>
+      <p class="keyboard-hint"><strong>KEYS</strong> Q/E flywheel · A/D screw pump</p>
       <div class="legend">
         <span><i class="dot bronze"></i> CORE</span>
         <span><i class="dot blue"></i> DYNAMO</span>

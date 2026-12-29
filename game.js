@@ -8,6 +8,12 @@ const modal = $("winModal");
 const W = 1100, H = 650, G = 780;
 let levelIndex = 0, world, state = "playing", drag = null;
 let moveCount = 0, elapsed = 0, lastTime = performance.now(), winShown = false, particles = [];
+const machinery = {
+  flywheel:{x:705,y:540,r:58,angle:0,speed:0},
+  screw:{x:610,y:530,r:52,angle:0,speed:0},
+  keys:{}
+};
+let machineryDrag=null;
 
 const levels = [
   {
@@ -57,6 +63,8 @@ function makeWorld(l) {
 function loadLevel(index) {
   levelIndex=index; world=makeWorld(levels[index]);
   state="playing"; drag=null; moveCount=0; elapsed=0; winShown=false; particles=[];
+  machinery.flywheel.angle=0;machinery.flywheel.speed=0;
+  machinery.screw.angle=0;machinery.screw.speed=0;
   modal.classList.remove("open"); $("pauseButton").textContent="II";
   $("levelName").textContent=levels[index].name;
   $("levelBrief").textContent=levels[index].brief;
@@ -87,6 +95,15 @@ function point(e) {
 canvas.addEventListener("pointerdown",e=>{
   if(state!=="playing")return;
   const p=point(e);
+  for(const name of ["flywheel","screw"]){
+    const machine=machinery[name];
+    if(Math.hypot(p.x-machine.x,p.y-machine.y)<=machine.r+12){
+      machineryDrag={name,lastAngle:Math.atan2(p.y-machine.y,p.x-machine.x)};
+      canvas.setPointerCapture(e.pointerId);
+      canvas.classList.add("dragging");
+      return;
+    }
+  }
   for(const item of [world.ball,...world.boxes].reverse()) {
     const hit=item.type==="ball" ? Math.hypot(p.x-item.x,p.y-item.y)<=item.r+8 :
       p.x>=item.x-item.w/2&&p.x<=item.x+item.w/2&&p.y>=item.y-item.h/2&&p.y<=item.y+item.h/2;
@@ -94,6 +111,17 @@ canvas.addEventListener("pointerdown",e=>{
   }
 });
 canvas.addEventListener("pointermove",e=>{
+  if(machineryDrag){
+    const p=point(e);
+    const machine=machinery[machineryDrag.name];
+    const angle=Math.atan2(p.y-machine.y,p.x-machine.x);
+    let delta=angle-machineryDrag.lastAngle;
+    if(delta>Math.PI)delta-=Math.PI*2;
+    if(delta<-Math.PI)delta+=Math.PI*2;
+    machine.speed+=delta*14;
+    machineryDrag.lastAngle=angle;
+    return;
+  }
   if(!drag)return;
   const p=point(e);
   if(drag.type==="box"){
@@ -105,9 +133,23 @@ canvas.addEventListener("pointermove",e=>{
   }
 });
 canvas.addEventListener("pointerup",()=>{
+  if(machineryDrag){machineryDrag=null;canvas.classList.remove("dragging");return;}
   if(!drag)return;drag=null;moveCount++;canvas.classList.remove("dragging");updateHud();
 });
-canvas.addEventListener("pointercancel",()=>{drag=null;canvas.classList.remove("dragging");});
+canvas.addEventListener("pointercancel",()=>{drag=null;machineryDrag=null;canvas.classList.remove("dragging");});
+
+canvas.addEventListener("wheel",e=>{
+  if(state!=="playing")return;
+  const p=point(e);
+  for(const name of ["flywheel","screw"]){
+    const machine=machinery[name];
+    if(Math.hypot(p.x-machine.x,p.y-machine.y)<=machine.r+12){
+      machine.speed+=e.deltaY>0?-.8:.8;
+      e.preventDefault();
+      break;
+    }
+  }
+},{passive:false});
 
 $("resetButton").onclick=()=>loadLevel(levelIndex);
 $("pauseButton").onclick=()=>{
@@ -164,6 +206,25 @@ document.addEventListener("keydown",e=>{
     $("guideModal").classList.remove("open");
   }
   if(e.key==="Enter" && state==="menu") beginSelectedLevel();
+  machinery.keys[e.key.toLowerCase()]=true;
+});
+
+document.addEventListener("keyup",e=>{
+  machinery.keys[e.key.toLowerCase()]=false;
+});
+
+document.querySelectorAll(".machine-turn").forEach(button=>{
+  const name=button.dataset.machine;
+  const direction=Number(button.dataset.direction);
+  const engage=()=>{machinery[name].speed+=direction*4;button.classList.add("active");};
+  const release=()=>button.classList.remove("active");
+  button.addEventListener("pointerdown",e=>{e.preventPointerDefault;engage();button.setPointerCapture(e.pointerId);});
+  button.addEventListener("pointermove",e=>{
+    if(button.hasPointerCapture(e.pointerId)) machinery[name].speed+=direction*.35;
+  });
+  button.addEventListener("pointerup",release);
+  button.addEventListener("pointercancel",release);
+  button.addEventListener("contextmenu",e=>e.preventDefault());
 });
 
 function aabb(body,r){return body.x+body.w/2>r.x&&body.x-body.w/2<r.x+r.w&&body.y+body.h/2>r.y&&body.y-body.h/2<r.y+r.h;}
@@ -232,6 +293,16 @@ function resetBall(){
 
 function update(dt){
   elapsed+=dt;const c=world.ball;
+  if(machinery.keys.q)machinery.flywheel.speed-=3*dt;
+  if(machinery.keys.e)machinery.flywheel.speed+=3*dt;
+  if(machinery.keys.a)machinery.screw.speed-=3*dt;
+  if(machinery.keys.d)machinery.screw.speed+=3*dt;
+  for(const name of ["flywheel","screw"]){
+    const machine=machinery[name];
+    machine.speed=Math.max(-8,Math.min(8,machine.speed));
+    machine.angle+=machine.speed*dt;
+    machine.speed*=Math.pow(.985,dt*60);
+  }
   if(drag!==c){c.vy+=G*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.vx*=.995;}
   for(const b of world.boxes){
     if(drag!==b){b.vy+=G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=.992;}
@@ -312,6 +383,50 @@ function drawGoal(g){
   ctx.fillStyle=g.active?"#9dbb75":"#777b69";ctx.fillRect(g.x,g.y,g.w,g.h);ctx.fillStyle="#42483e";ctx.fillRect(g.x+8,g.y+12,g.w-16,g.h-12);
   ctx.fillStyle=g.active?"#dce7bd":"#aeb09c";ctx.beginPath();ctx.arc(g.x+g.w/2,g.y+12,12,0,Math.PI*2);ctx.fill();
 }
+function drawMachineControls(){
+  const flywheel=machinery.flywheel;
+  ctx.save();
+  ctx.translate(flywheel.x,flywheel.y);
+  ctx.rotate(flywheel.angle);
+  ctx.fillStyle="#4e5a57";
+  ctx.strokeStyle="#26312f";
+  ctx.lineWidth=7;
+  ctx.beginPath();ctx.arc(0,0,flywheel.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#9da68f";
+  ctx.beginPath();ctx.arc(0,0,32,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#c4a66c";ctx.lineWidth=8;
+  for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(50,0);ctx.stroke();}
+  ctx.fillStyle="#26312f";ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle="#35413f";ctx.fillRect(flywheel.x-72,flywheel.y+64,144,26);
+  ctx.fillStyle="#c4a66c";ctx.fillRect(flywheel.x-68,flywheel.y+68,136,6);
+
+  const screw=machinery.screw;
+  ctx.save();
+  ctx.translate(screw.x,screw.y);
+  ctx.rotate(-.18);
+  ctx.fillStyle="#7b8a84";
+  ctx.strokeStyle="#384542";
+  ctx.lineWidth=5;
+  ctx.beginPath();ctx.ellipse(0,0,58,26,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.save();
+  ctx.rotate(screw.angle);
+  ctx.strokeStyle="#d2b66f";
+  ctx.lineWidth=8;
+  ctx.beginPath();
+  for(let x=-50;x<=50;x+=5){
+    const y=Math.sin(x*.16)*18;
+    if(x===-50)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle="#26312f";
+  ctx.beginPath();ctx.arc(-58,0,10,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(58,0,10,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  ctx.fillStyle="#35413f";ctx.fillRect(screw.x-68,screw.y+28,136,18);
+}
 function drawIndustrialEnvironment(){
   const time=elapsed;
 
@@ -386,6 +501,7 @@ function drawIndustrialEnvironment(){
   for(let x=190;x<785;x+=55){
     ctx.beginPath();ctx.moveTo(x,610);ctx.lineTo(x,590);ctx.stroke();
   }
+  drawMachineControls();
 }
 function draw(){
   ctx.clearRect(0,0,W,H);
