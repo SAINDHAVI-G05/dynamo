@@ -17,6 +17,7 @@ let machineryDrag=null;
 let screwDrops=[];
 let pipeParticles=[];
 let channelParticles=[];
+const waterCollisions={count:0,flash:0};
 
 const levels = [
   {
@@ -67,6 +68,7 @@ function loadLevel(index) {
   levelIndex=index; world=makeWorld(levels[index]);
   state="playing"; drag=null; moveCount=0; elapsed=0; winShown=false; particles=[];
   pipeParticles=[];channelParticles=[];screwDrops=[];
+  waterCollisions.count=0;waterCollisions.flash=0;
   machinery.flywheel.angle=0;machinery.flywheel.speed=0;
   machinery.flywheel.targetSpeed=0;
   if($("flywheelSpeed")) $("flywheelSpeed").value="0";
@@ -339,6 +341,80 @@ function resetBall(){
   world.goal.active=false;showBanner("CORE RETURNED");
 }
 
+function particleHitsRect(x,y,r,rect){
+  const cx=Math.max(rect.x,Math.min(x,rect.x+(rect.w||0)));
+  const cy=Math.max(rect.y,Math.min(y,rect.y+(rect.h||0)));
+  return Math.hypot(x-cx,y-cy)<r;
+}
+
+function collideWaterParticles(dt,pumpDirection){
+  const rects=[...world.platforms,...world.gates,...world.pads];
+  const particleLists=[pipeParticles,channelParticles];
+
+  for(const list of particleLists){
+    for(const particle of list){
+      const point=list===pipeParticles
+        ? pipeFlowPoint(particle.progress)
+        : channelFlowPoint(particle.progress);
+      particle.x=point.x;
+      particle.y=point.y;
+      particle.vx=pumpDirection*(list===pipeParticles?120:90);
+      particle.vy=0;
+      particle.cooldown=Math.max(0,(particle.cooldown||0)-dt);
+      let hit=false;
+      if(particle.cooldown>0)continue;
+
+      for(const rect of rects){
+        if(particleHitsRect(particle.x,particle.y,particle.size+2,rect)){
+          hit=true;
+          particle.progress-=pumpDirection*.035;
+          particle.vx=-particle.vx*.25;
+          break;
+        }
+      }
+
+      for(const box of world.boxes){
+        const boxRect={x:box.x-box.w/2,y:box.y-box.h/2,w:box.w,h:box.h};
+        if(particleHitsRect(particle.x,particle.y,particle.size+2,boxRect)){
+          hit=true;
+          box.vx+=particle.vx*.018;
+          box.vy+=particle.vy*.018;
+          particle.progress-=pumpDirection*.04;
+          break;
+        }
+      }
+
+      if(particleHitsRect(particle.x,particle.y,particle.size+2,{
+        x:world.ball.x-world.ball.r,y:world.ball.y-world.ball.r,
+        w:world.ball.r*2,h:world.ball.r*2
+      })){
+        hit=true;
+        world.ball.vx+=particle.vx*.012;
+        world.ball.vy+=particle.vy*.012;
+        particle.progress-=pumpDirection*.04;
+      }
+
+      if(hit){
+        waterCollisions.count++;
+        waterCollisions.flash=.12;
+        particle.cooldown=.12;
+      }
+    }
+  }
+
+  waterCollisions.flash=Math.max(0,waterCollisions.flash-dt);
+  if($("flowStatus")&&waterCollisions.count>0){
+    const base=Math.abs(screwSpeedValue())>.35
+      ?(screwSpeedValue()>0?"FLOW FORWARD":"FLOW REVERSE")
+      :"FLOW IDLE";
+    $("flowStatus").textContent=base+" · "+waterCollisions.count+" IMPACTS";
+  }
+}
+
+function screwSpeedValue(){
+  return machinery.screw.speed;
+}
+
 function update(dt){
   elapsed+=dt;const c=world.ball;
   if(machinery.keys.q){
@@ -382,6 +458,7 @@ function update(dt){
     if(particle.progress>1.08)particle.progress=-.08;
     if(particle.progress<-.08)particle.progress=1.08;
   }
+  collideWaterParticles(dt,pumpDirection);
   if(screw.speed>.35){
     screw.waterLevel=Math.min(1,screw.waterLevel+screw.speed*.008*dt);
   }else if(screw.speed<-.35){
