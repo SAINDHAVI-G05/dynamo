@@ -15,6 +15,8 @@ const machinery = {
 };
 let machineryDrag=null;
 let screwDrops=[];
+let pipeParticles=[];
+let channelParticles=[];
 
 const levels = [
   {
@@ -64,6 +66,7 @@ function makeWorld(l) {
 function loadLevel(index) {
   levelIndex=index; world=makeWorld(levels[index]);
   state="playing"; drag=null; moveCount=0; elapsed=0; winShown=false; particles=[];
+  pipeParticles=[];channelParticles=[];screwDrops=[];
   machinery.flywheel.angle=0;machinery.flywheel.speed=0;
   machinery.flywheel.targetSpeed=0;
   if($("flywheelSpeed")) $("flywheelSpeed").value="0";
@@ -353,6 +356,32 @@ function update(dt){
     if($("screwSpeed"))$("screwSpeed").value=machinery.screw.targetSpeed;
   }
   const screw=machinery.screw;
+  const pumpActive=Math.abs(screw.speed)>.35;
+  const pumpDirection=screw.speed>=0?1:-1;
+  if($("flowStatus")){
+    $("flowStatus").textContent=pumpActive?(pumpDirection>0?"FLOW FORWARD":"FLOW REVERSE"):"FLOW IDLE";
+    $("flowStatus").style.color=pumpActive?(pumpDirection>0?"#347f82":"#a94a3d"):"#777162";
+  }
+  if(pumpActive){
+    const flowCount=pipeParticles.length;
+    const wanted=12+Math.round(Math.abs(screw.speed)*2);
+    if(flowCount<wanted)pipeParticles.push({progress:Math.random(),size:2+Math.random()*3,phase:Math.random()*6.28});
+    if(channelParticles.length<wanted)channelParticles.push({progress:Math.random(),size:2+Math.random()*2.5,phase:Math.random()*6.28});
+  }else if(pipeParticles.length){
+    pipeParticles.length=Math.max(0,pipeParticles.length-2);
+  }
+  const pipeSpeed=.055*Math.abs(screw.speed)*pumpDirection*dt;
+  for(const particle of pipeParticles){
+    particle.progress+=pipeSpeed;
+    if(particle.progress>1.08)particle.progress=-.08;
+    if(particle.progress<-.08)particle.progress=1.08;
+  }
+  const channelSpeed=.11*Math.abs(screw.speed)*pumpDirection*dt;
+  for(const particle of channelParticles){
+    particle.progress+=channelSpeed;
+    if(particle.progress>1.08)particle.progress=-.08;
+    if(particle.progress<-.08)particle.progress=1.08;
+  }
   if(screw.speed>.35){
     screw.waterLevel=Math.min(1,screw.waterLevel+screw.speed*.008*dt);
   }else if(screw.speed<-.35){
@@ -550,6 +579,63 @@ function drawMachineControls(){
   ctx.strokeStyle="#26312f";ctx.lineWidth=5;
   ctx.strokeRect(748,390,150,58);
 }
+function pipeFlowPoint(progress){
+  progress=Math.max(0,Math.min(1,progress));
+  if(progress<.28){
+    const t=progress/.28;
+    return{x:170+t*240,y:218};
+  }
+  if(progress<.68){
+    const t=(progress-.28)/.40;
+    const u=1-t;
+    return{x:u*u*410+2*u*t*540+t*t*540,y:u*u*218+2*u*t*218+t*t*350};
+  }
+  const t=(progress-.68)/.32;
+  return{x:540,y:350+t*260};
+}
+function channelFlowPoint(progress){
+  progress=Math.max(0,Math.min(1,progress));
+  return{x:38+Math.sin(progress*Math.PI*3)*10,y:608-progress*350};
+}
+function drawWaterFlow(){
+  ctx.save();
+  ctx.fillStyle="#d9fbf6";
+  ctx.shadowColor="rgba(121,220,219,.9)";
+  ctx.shadowBlur=5;
+  for(const particle of pipeParticles){
+    if(particle.progress<0||particle.progress>1)continue;
+    const point=pipeFlowPoint(particle.progress);
+    ctx.globalAlpha=.72;
+    ctx.beginPath();
+    ctx.arc(point.x,point.y,particle.size,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.shadowBlur=3;
+  for(const particle of channelParticles){
+    if(particle.progress<0||particle.progress>1)continue;
+    const point=channelFlowPoint(particle.progress);
+    ctx.globalAlpha=.65;
+    ctx.beginPath();
+    ctx.ellipse(point.x,point.y,particle.size*1.7,particle.size*.75,0,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const screw=machinery.screw;
+  if(Math.abs(screw.speed)>.35){
+    ctx.save();
+    ctx.strokeStyle="rgba(198,247,241,.9)";
+    ctx.lineWidth=3;
+    ctx.setLineDash([8,10]);
+    ctx.lineDashOffset=-elapsed*Math.abs(screw.speed)*18*(screw.speed>=0?1:-1);
+    ctx.beginPath();
+    ctx.moveTo(690,480);
+    ctx.quadraticCurveTo(760,470,820,420);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+}
 function drawIndustrialEnvironment(){
   const time=elapsed;
 
@@ -625,6 +711,7 @@ function drawIndustrialEnvironment(){
     ctx.beginPath();ctx.moveTo(x,610);ctx.lineTo(x,590);ctx.stroke();
   }
   drawMachineControls();
+  drawWaterFlow();
 }
 function draw(){
   ctx.clearRect(0,0,W,H);
