@@ -7,7 +7,7 @@ const banner = $("statusBanner");
 const modal = $("winModal");
 const W = 1100, H = 650, G = 780;
 let levelIndex = 0, world, state = "playing", drag = null;
-let moveCount = 0, elapsed = 0, lastTime = performance.now(), winShown = false, particles = [];
+let moveCount = 0, elapsed = 0, remainingTime = 0, lastTime = performance.now(), winShown = false, particles = [];
 let currentScore=0;
 const machinery = {
   flywheel:{x:705,y:540,r:58,angle:0,speed:0,targetSpeed:0,maxSpeed:5},
@@ -41,7 +41,12 @@ const levels = [
     platforms:[{x:0,y:610,w:1100,h:40},{x:330,y:500,w:390,h:22},{x:20,y:210,w:190,h:18},{x:890,y:210,w:190,h:18}],
     gates:[{x:760,y:440,w:18,h:170,openY:360}],
     boxes:[{x:120,y:150,w:64,h:64,label:"I"},{x:890,y:150,w:64,h:64,label:"II"}],
-    ball:{x:60,y:170,r:24}, pads:[{x:335,y:588,w:90,h:22,angle:-.25},{x:645,y:588,w:90,h:22,angle:.25}]
+    ball:{x:60,y:170,r:24}, pads:[{x:335,y:588,w:90,h:22,angle:-.25},{x:645,y:588,w:90,h:22,angle:.25}],
+    timeLimit:90,
+    obstacles:[
+      {x:285,y:470,w:54,h:54,baseX:285,baseY:470,axis:"y",range:58,speed:1.15},
+      {x:720,y:330,w:58,h:34,baseX:720,baseY:330,axis:"x",range:80,speed:1.35}
+    ]
   },
   {
     name:"THE HIGH ASCENT", brief:"Charge the lower dynamo, then load the spring plates to launch the core through the upper ring.",
@@ -51,7 +56,13 @@ const levels = [
     platforms:[{x:0,y:610,w:1100,h:40},{x:350,y:525,w:220,h:22},{x:650,y:420,w:300,h:22},{x:760,y:300,w:260,h:20},{x:40,y:430,w:190,h:18}],
     gates:[{x:635,y:320,w:18,h:100,openY:270}],
     boxes:[{x:80,y:370,w:58,h:58,label:"A"},{x:500,y:465,w:66,h:66,label:"B"},{x:180,y:580,w:50,h:50,label:"C"}],
-    ball:{x:80,y:390,r:22}, pads:[{x:170,y:588,w:120,h:22,angle:-.48},{x:580,y:588,w:100,h:22,angle:-.25}]
+    ball:{x:80,y:390,r:22}, pads:[{x:170,y:588,w:120,h:22,angle:-.48},{x:580,y:588,w:100,h:22,angle:-.25}],
+    timeLimit:75,
+    obstacles:[
+      {x:300,y:575,w:62,h:28,baseX:300,baseY:575,axis:"x",range:145,speed:1.6},
+      {x:715,y:470,w:38,h:38,baseX:715,baseY:470,axis:"y",range:92,speed:1.45},
+      {x:900,y:360,w:56,h:28,baseX:900,baseY:360,axis:"x",range:55,speed:1.75}
+    ]
   }
 ];
 
@@ -65,13 +76,15 @@ function makeWorld(l) {
     plate:{...l.plate,active:false,press:0},
     plate2:l.plate2 ? {...l.plate2,active:false,press:0} : null,
     dynamos:l.dynamos.map(d => ({...d,active:false,phase:Math.random()*6})),
-    goal:{...l.goal,active:false}
+    goal:{...l.goal,active:false},
+    obstacles:(l.obstacles||[]).map(o=>({...o}))
   };
 }
 
 function loadLevel(index) {
   levelIndex=index; world=makeWorld(levels[index]);
   state="playing"; drag=null; moveCount=0; elapsed=0; winShown=false; particles=[];currentScore=0;
+  remainingTime=levels[index].timeLimit||0;
   pipeParticles=[];channelParticles=[];screwDrops=[];
   waterCollisions.count=0;waterCollisions.flash=0;
   world.beginnerReady=false;
@@ -92,6 +105,10 @@ function loadLevel(index) {
   $("levelBrief").textContent=levels[index].brief;
   $("stageBadge").textContent=levels[index].stage||"STANDARD CHAMBER";
   $("stageBadge").style.display=index===0?"inline-block":"none";
+  if($("stageTimer")){
+    $("stageTimer").hidden=!levels[index].timeLimit;
+    $("stageTimer").classList.remove("danger");
+  }
   $("secondPumpControl").hidden=index!==1;
   $("secondFlywheelControl").hidden=index!==1;
   if($("screw2Speed"))$("screw2Speed").value="0";
@@ -471,6 +488,23 @@ function screwSpeedValue(){
 
 function update(dt){
   elapsed+=dt;const c=world.ball;
+  if(remainingTime>0){
+    remainingTime=Math.max(0,remainingTime-dt);
+    const minutes=Math.floor(remainingTime/60);
+    const seconds=Math.ceil(remainingTime%60);
+    if($("timerText"))$("timerText").textContent=String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
+    if($("stageTimer"))$("stageTimer").classList.toggle("danger",remainingTime<=15);
+    if(remainingTime===0&&!winShown){
+      state="paused";
+      showBanner("TIME EXPIRED · RESET THE CHAMBER");
+      setTimeout(()=>loadLevel(levelIndex),2200);
+    }
+  }
+  for(const obstacle of world.obstacles||[]){
+    const offset=Math.sin(elapsed*obstacle.speed)*obstacle.range;
+    obstacle.x=obstacle.baseX+(obstacle.axis==="x"?offset:0);
+    obstacle.y=obstacle.baseY+(obstacle.axis==="y"?offset:0);
+  }
   if(machinery.keys.q){
     machinery.flywheel.targetSpeed=Math.max(-5,machinery.flywheel.targetSpeed-3*dt);
   }
@@ -621,6 +655,10 @@ function update(dt){
   for(const r of [...world.platforms,...world.gates,...world.pads]){
     resolveCircleRect(c,r);
     for(const b of world.boxes)if(drag!==b)resolveBoxRect(b,r);
+  }
+  for(const obstacle of world.obstacles||[]){
+    resolveCircleRect(c,{x:obstacle.x-obstacle.w/2,y:obstacle.y-obstacle.h/2,w:obstacle.w,h:obstacle.h});
+    for(const b of world.boxes)if(drag!==b)resolveBoxRect(b,{x:obstacle.x-obstacle.w/2,y:obstacle.y-obstacle.h/2,w:obstacle.w,h:obstacle.h});
   }
   for(let i=0;i<world.boxes.length;i++){
     for(let j=i+1;j<world.boxes.length;j++)resolveBoxBox(world.boxes[i],world.boxes[j]);
@@ -1043,10 +1081,42 @@ function draw(){
   ctx.clearRect(0,0,W,H);
   drawIndustrialEnvironment();
   world.platforms.forEach(drawPlatform);
+  for(const obstacle of world.obstacles||[]){
+    ctx.save();
+    ctx.translate(obstacle.x,obstacle.y);
+    ctx.fillStyle="#694d3d";
+    ctx.strokeStyle="#2f3533";
+    ctx.lineWidth=4;
+    ctx.fillRect(-obstacle.w/2,-obstacle.h/2,obstacle.w,obstacle.h);
+    ctx.strokeRect(-obstacle.w/2,-obstacle.h/2,obstacle.w,obstacle.h);
+    ctx.strokeStyle="#c4a66c";
+    ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(-obstacle.w/2+8,-obstacle.h/2+8);
+    ctx.lineTo(obstacle.w/2-8,obstacle.h/2-8);
+    ctx.moveTo(obstacle.w/2-8,-obstacle.h/2+8);
+    ctx.lineTo(-obstacle.w/2+8,obstacle.h/2-8);
+    ctx.stroke();
+    ctx.restore();
+  }
   for(const g of world.gates){ctx.fillStyle="#9b4b40";ctx.fillRect(g.x,g.y,g.w,g.h);ctx.fillStyle="#623a35";ctx.fillRect(g.x+5,g.y+8,3,g.h-16);}
   for(const p of world.pads){ctx.save();ctx.translate(p.x+p.w/2,p.y+p.h/2);ctx.rotate(p.angle);ctx.fillStyle="#6e8e92";roundedRect(-p.w/2,-p.h/2,p.w,p.h,4);ctx.fill();ctx.restore();}
   drawPlate(world.plate);if(world.plate2)drawPlate(world.plate2);
   world.dynamos.forEach(drawDynamo);world.boxes.forEach(drawBox);drawBall(world.ball);drawGoal(world.goal);
+  if(levelIndex>0){
+    const fogProgress=Math.min(.42,elapsed/180*.42);
+    ctx.save();
+    ctx.globalCompositeOperation="source-over";
+    for(let i=0;i<7;i++){
+      const x=((elapsed*(8+i*2)+i*190)%1300)-100;
+      const y=80+(i%3)*62+Math.sin(elapsed*.3+i)*18;
+      ctx.fillStyle="rgba(224,230,219,"+(fogProgress*.7)+")";
+      ctx.beginPath();
+      ctx.ellipse(x,y,150+i*12,34+i*5,0,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   for(const p of particles){ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();}
   ctx.globalAlpha=1;if(state==="paused"){ctx.fillStyle="rgba(232,226,210,.72)";ctx.fillRect(0,0,W,H);}
 }

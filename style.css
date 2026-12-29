@@ -146,6 +146,21 @@ canvas { width:100%;height:100%;display:block;cursor:grab;touch-action:none; } c
   text-align:center;
   white-space:nowrap;
 }
+.stage-timer {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:10px;
+  padding:8px 10px;
+  border:1px solid #aaa38f;
+  background:rgba(247,242,231,.68);
+  color:#777162;
+  font-size:8px;
+  letter-spacing:1.1px;
+}
+.stage-timer strong { color:#8a5635; font-family:Georgia,serif; font-size:17px; letter-spacing:1px; }
+.stage-timer.danger { border-color:#a94a3d; background:rgba(169,74,61,.09); }
+.stage-timer.danger strong { color:#a94a3d; }
 .split-pump-control[hidden] { display:none; }
 .hint-bar { display:flex;align-items:center;gap:12px;padding:0 22px;border-top:1px solid var(--line);background:rgba(247,242,231,.9);font-size:11px; }
 .hint-bar p { letter-spacing:.5px; } .hint-bar strong { margin-right:5px; }
